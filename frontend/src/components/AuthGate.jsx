@@ -68,23 +68,28 @@ function Guardian3DBackground({ mouseOffset }) {
 
       ctx.clearRect(0, 0, w, h)
 
+      // Center of the 3D Holographic Core: left hero area on desktop, top-center on mobile
+      const isWide = w >= 900
+      const coreCx = isWide ? w * 0.28 : w * 0.5
+      const coreCy = isWide ? h * 0.50 : h * 0.24
+
       // Multi-stop Aurora Cyber Glow
-      const aurora = ctx.createRadialGradient(w / 2, h * 0.42, 20, w / 2, h * 0.48, Math.max(w, h) * 0.72)
-      aurora.addColorStop(0, 'rgba(16, 185, 129, 0.22)')
-      aurora.addColorStop(0.38, 'rgba(56, 189, 248, 0.11)')
-      aurora.addColorStop(0.7, 'rgba(167, 139, 250, 0.06)')
+      const aurora = ctx.createRadialGradient(coreCx, coreCy, 20, coreCx, coreCy, Math.max(w, h) * 0.65)
+      aurora.addColorStop(0, 'rgba(16, 185, 129, 0.26)')
+      aurora.addColorStop(0.35, 'rgba(56, 189, 248, 0.14)')
+      aurora.addColorStop(0.68, 'rgba(167, 139, 250, 0.08)')
       aurora.addColorStop(1, 'rgba(8, 10, 15, 0)')
       ctx.fillStyle = aurora
       ctx.fillRect(0, 0, w, h)
 
-      const t = frame * 0.007 + mouseOffset.current.x * 0.55
-      const p = frame * 0.0045 + mouseOffset.current.y * 0.45
+      const t = frame * 0.009 + mouseOffset.current.x * 0.5
+      const p = frame * 0.005 + mouseOffset.current.y * 0.4
       const cosT = Math.cos(t)
       const sinT = Math.sin(t)
       const cosP = Math.cos(p)
       const sinP = Math.sin(p)
 
-      const project = (x, y, z, scaleMul = 1, rotOffset = 0) => {
+      const project = (x, y, z, scaleMul = 1, rotOffset = 0, cx = coreCx, cy = coreCy) => {
         const cT = rotOffset ? Math.cos(t * rotOffset) : cosT
         const sT = rotOffset ? Math.sin(t * rotOffset) : sinT
         const x1 = x * cT - z * sT
@@ -92,56 +97,58 @@ function Guardian3DBackground({ mouseOffset }) {
         const y2 = y * cosP - z1 * sinP
         const z2 = y * sinP + z1 * cosP + 4.3
         if (z2 <= 0.35) return null
-        const s = (Math.min(w, h) * 0.55 * scaleMul) / z2
-        return { x: w / 2 + x1 * s, y: h / 2 + y2 * s, z: z2 }
+        const s = (Math.min(w, h) * 0.58 * scaleMul) / z2
+        return { x: cx + x1 * s, y: cy + y2 * s, z: z2 }
       }
 
-      // 1. 3D Perspective Horizon Floor Grid
+      // 1. 3D Perspective Horizon Floor Grid (scrolling forward)
       ctx.save()
       ctx.lineWidth = 1
       const gridY = 1.95
-      const gRange = 5.5
+      const gRange = 6.0
+      const zScroll = (frame * 0.025) % 0.65
       for (let gx = -gRange; gx <= gRange; gx += 0.65) {
-        const pA = project(gx, gridY, -gRange, 1.15)
-        const pB = project(gx, gridY, gRange, 1.15)
+        const pA = project(gx, gridY, -gRange, 1.25, 0, w / 2, h * 0.54)
+        const pB = project(gx, gridY, gRange, 1.25, 0, w / 2, h * 0.54)
         if (pA && pB) {
           ctx.beginPath()
           ctx.moveTo(pA.x, pA.y)
           ctx.lineTo(pB.x, pB.y)
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)'
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)'
           ctx.stroke()
         }
       }
       for (let gz = -gRange; gz <= gRange; gz += 0.65) {
-        const pA = project(-gRange, gridY, gz, 1.15)
-        const pB = project(gRange, gridY, gz, 1.15)
+        const zPos = gz + zScroll
+        const pA = project(-gRange, gridY, zPos, 1.25, 0, w / 2, h * 0.54)
+        const pB = project(gRange, gridY, zPos, 1.25, 0, w / 2, h * 0.54)
         if (pA && pB) {
           ctx.beginPath()
           ctx.moveTo(pA.x, pA.y)
           ctx.lineTo(pB.x, pB.y)
-          ctx.strokeStyle = 'rgba(16, 185, 129, 0.065)'
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.13)'
           ctx.stroke()
         }
       }
       ctx.restore()
 
-      // 2. 3D Constellation Starfield
-      const projStars = stars.map(st => ({ ...st, pr: project(st.x, st.y, st.z, 1.35) })).filter(s => s.pr)
+      // 2. Full-Viewport 3D Constellation Starfield
+      const projStars = stars.map(st => ({ ...st, pr: project(st.x, st.y, st.z, 1.75, 0.35, w / 2, h / 2) })).filter(s => s.pr)
       projStars.forEach((st, idx) => {
         ctx.beginPath()
-        ctx.arc(st.pr.x, st.pr.y, st.r * 0.9, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(${st.hue}, 0.36)`
+        ctx.arc(st.pr.x, st.pr.y, st.r * 1.1, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(${st.hue}, 0.58)`
         ctx.fill()
 
-        if (idx % 3 === 0 && projStars[idx + 1]) {
+        if (idx % 2 === 0 && projStars[idx + 1]) {
           const nxt = projStars[idx + 1]
           const dist = Math.hypot(st.pr.x - nxt.pr.x, st.pr.y - nxt.pr.y)
-          if (dist < 140) {
+          if (dist < 170) {
             ctx.beginPath()
             ctx.moveTo(st.pr.x, st.pr.y)
             ctx.lineTo(nxt.pr.x, nxt.pr.y)
-            ctx.strokeStyle = `rgba(${st.hue}, 0.09)`
-            ctx.lineWidth = 0.8
+            ctx.strokeStyle = `rgba(${st.hue}, 0.19)`
+            ctx.lineWidth = 0.9
             ctx.stroke()
           }
         }
@@ -149,9 +156,9 @@ function Guardian3DBackground({ mouseOffset }) {
 
       // 3. 3D Gyroscope Orbital Rings + Orbiting Energy Nodes
       const ringConfigs = [
-        { rad: 1.65, tiltX: 0.45, color: 'rgba(16, 185, 129, 0.32)', speed: 0.02 },
-        { rad: 1.95, tiltX: -0.58, color: 'rgba(56, 189, 248, 0.28)', speed: -0.016 },
-        { rad: 2.22, tiltX: 0.18, color: 'rgba(167, 139, 250, 0.22)', speed: 0.012 },
+        { rad: 1.72, tiltX: 0.45, color: 'rgba(16, 185, 129, 0.55)', speed: 0.022 },
+        { rad: 2.02, tiltX: -0.58, color: 'rgba(56, 189, 248, 0.48)', speed: -0.017 },
+        { rad: 2.30, tiltX: 0.18, color: 'rgba(167, 139, 250, 0.38)', speed: 0.013 },
       ]
       ringConfigs.forEach(rc => {
         ctx.beginPath()
@@ -184,7 +191,7 @@ function Guardian3DBackground({ mouseOffset }) {
       })
 
       // 4. Outer Icosahedron Wireframe
-      const projOuter = outerVerts.map(v => project(v[0] * 1.25, v[1] * 1.25, v[2] * 1.25))
+      const projOuter = outerVerts.map(v => project(v[0] * 1.32, v[1] * 1.32, v[2] * 1.32))
       outerEdges.forEach(([a, b]) => {
         const pa = projOuter[a]
         const pb = projOuter[b]
@@ -192,23 +199,23 @@ function Guardian3DBackground({ mouseOffset }) {
         ctx.beginPath()
         ctx.moveTo(pa.x, pa.y)
         ctx.lineTo(pb.x, pb.y)
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.36)'
-        ctx.lineWidth = 1.4
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.58)'
+        ctx.lineWidth = 1.6
         ctx.stroke()
       })
       projOuter.forEach(pv => {
         if (!pv) return
         ctx.beginPath()
-        ctx.arc(pv.x, pv.y, 3.2, 0, Math.PI * 2)
+        ctx.arc(pv.x, pv.y, 3.6, 0, Math.PI * 2)
         ctx.fillStyle = '#38bdf8'
         ctx.shadowColor = '#38bdf8'
-        ctx.shadowBlur = 8
+        ctx.shadowBlur = 10
         ctx.fill()
         ctx.shadowBlur = 0
       })
 
       // 5. Inner Counter-Rotating Pulsing Core
-      const pulse = 0.68 + Math.sin(frame * 0.04) * 0.06
+      const pulse = 0.72 + Math.sin(frame * 0.04) * 0.07
       const projInner = innerVerts.map(v => project(v[0] * pulse, v[1] * pulse, v[2] * pulse, 1, -1.4))
       innerEdges.forEach(([a, b]) => {
         const pa = projInner[a]
@@ -217,8 +224,8 @@ function Guardian3DBackground({ mouseOffset }) {
         ctx.beginPath()
         ctx.moveTo(pa.x, pa.y)
         ctx.lineTo(pb.x, pb.y)
-        ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)'
-        ctx.lineWidth = 1.6
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)'
+        ctx.lineWidth = 1.8
         ctx.stroke()
       })
 
@@ -255,14 +262,12 @@ export default function AuthGate({ authStatus, onSuccess }) {
   const [confirmPass, setConfirmPass] = useState('')
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
   const mouseOffset = useRef({ x: 0, y: 0 })
 
   const handleMouseMove = e => {
     const nx = (e.clientX / window.innerWidth - 0.5) * 2
     const ny = (e.clientY / window.innerHeight - 0.5) * 2
     mouseOffset.current = { x: nx, y: ny }
-    setTilt({ rx: -ny * 6, ry: nx * 6 })
   }
 
   const chooseOpenMode = async () => {
@@ -358,53 +363,91 @@ export default function AuthGate({ authStatus, onSuccess }) {
 
       <Guardian3DBackground mouseOffset={mouseOffset} />
 
-      {/* 3D Layered "GUARDIAN OS" Hero Typography */}
       <div
         style={{
           position: 'relative',
           zIndex: 2,
-          textAlign: 'center',
-          marginBottom: 24,
-          transform: `rotateX(${tilt.rx * 0.7}deg) rotateY(${tilt.ry * 0.7}deg) translateZ(24px)`,
-          transition: 'transform 0.14s ease-out',
+          width: 'min(980px, 95vw)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: 32,
+          alignItems: 'center',
         }}
       >
+        {/* Left Hero Branding over visible 3D Holographic Core */}
+        <div style={{ textAlign: 'left', padding: '12px 8px' }}>
+          <div
+            className="mono"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '5px 12px',
+              borderRadius: 999,
+              fontSize: 10.5,
+              letterSpacing: '0.12em',
+              color: '#34d399',
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
+              marginBottom: 14,
+            }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
+            HOST INTRUSION &amp; DEADLOCK MONITOR
+          </div>
+
+          <div
+            className="mono"
+            style={{
+              fontSize: 42,
+              fontWeight: 800,
+              lineHeight: 1.08,
+              letterSpacing: '0.12em',
+              background: 'linear-gradient(135deg, #34d399 0%, #38bdf8 50%, #c084fc 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              filter: 'drop-shadow(0 6px 22px rgba(16, 185, 129, 0.35))',
+            }}
+          >
+            GUARDIAN OS
+          </div>
+          <div className="mono" style={{ fontSize: 12, color: '#cbd5e1', letterSpacing: '0.16em', marginTop: 8 }}>
+            KERNEL TELEMETRY &amp; INTRUSION DEFENSE
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 22 }}>
+            {['19 Behavioral Rules', 'PBKDF2-SHA256 Auth', 'Deadlock & Process Lab', 'AI Kill-Chain'].map(tag => (
+              <span
+                key={tag}
+                className="mono"
+                style={{
+                  fontSize: 11,
+                  color: '#cbd5e1',
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  background: 'rgba(15, 23, 42, 0.75)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                }}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Crisp Security Setup / Login Card */}
         <div
-          className="mono"
           style={{
-            fontSize: 34,
-            fontWeight: 800,
-            letterSpacing: '0.16em',
-            background: 'linear-gradient(135deg, #34d399 0%, #38bdf8 50%, #c084fc 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            filter: 'drop-shadow(0 6px 18px rgba(16, 185, 129, 0.35))',
+            position: 'relative',
+            zIndex: 2,
+            width: '100%',
+            padding: 28,
+            borderRadius: 18,
+            background: 'rgba(13, 17, 28, 0.90)',
+            border: '1px solid rgba(56, 189, 248, 0.28)',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 24px 60px rgba(0, 0, 0, 0.65)',
           }}
         >
-          GUARDIAN OS
-        </div>
-        <div className="mono" style={{ fontSize: 11, color: '#94a3b8', letterSpacing: '0.2em', marginTop: 4 }}>
-          KERNEL TELEMETRY &amp; INTRUSION DEFENSE
-        </div>
-      </div>
-
-      {/* 3D Tilted Frosted Glass Card */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          width: 'min(460px, 95vw)',
-          padding: 28,
-          borderRadius: 18,
-          background: 'rgba(15, 18, 26, 0.74)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
-          border: '1px solid rgba(255, 255, 255, 0.15)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 28px 70px rgba(0, 0, 0, 0.68)',
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-          transition: 'transform 0.14s ease-out',
-        }}
-      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
           <div
             style={{
@@ -577,6 +620,7 @@ export default function AuthGate({ authStatus, onSuccess }) {
             </Btn>
           </form>
         )}
+      </div>
       </div>
     </div>
   )
