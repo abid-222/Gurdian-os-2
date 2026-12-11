@@ -1,0 +1,148 @@
+/* ============================================================
+   holo3d.css  -  OWNER: Abir (Frontend / UI lead)
+   "Holographic 3D" visual layer loaded AFTER theme.css.
+   Pure CSS (no extra library): glass panels, perspective tilt,
+   animated grid floor, neon glow.  Light theme is left calm.
+   ============================================================ */
+:root:not([data-theme="light"]):not([data-theme="white"]):not([data-theme="ubuntu-light"]) {
+  --glow: 56, 189, 248;            /* r,g,b of the neon accent */
+  --glass: rgba(16, 22, 38, 0.62);
+  --glass-line: rgba(var(--glow), 0.22);
+}
+
+/* animated perspective grid floor behind everything */
+:root:not([data-theme="light"]) body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(56,189,248,.14), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(167,139,250,.12), transparent 55%),
+    var(--bg);
+}
+:root:not([data-theme="light"]) body::after {
+  content: ""; position: fixed; left: -50%; right: -50%; bottom: -35%; height: 80%;
+  z-index: -1; pointer-events: none; opacity: .35;
+  background-image:
+    linear-gradient(rgba(var(--glow), .35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--glow), .35) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(500px) rotateX(62deg);
+  animation: floorMove 6s linear infinite;
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+}
+@keyframes floorMove { to { background-position: 0 56px; } }
+
+/* glass + 3D tilt cards */
+:root:not([data-theme="light"]) .card,
+:root:not([data-theme="light"]) .stat,
+:root:not([data-theme="light"]) .table-wrapper {
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  transform-style: preserve-3d;
+}
+:root:not([data-theme="light"]) .card:hover,
+:root:not([data-theme="light"]) .stat:hover {
+  transform: perspective(900px) rotateX(2.2deg) rotateY(-2.2deg) translateY(-3px);
+  border-color: rgba(var(--glow), .55);
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 26px rgba(var(--glow), .22);
+}
+
+/* top bar + sidebar glass */
+:root:not([data-theme="light"]) .top  { background: rgba(10,14,26,.72); backdrop-filter: blur(14px); border-bottom: 1px solid var(--glass-line); }
+:root:not([data-theme="light"]) .side { background: rgba(10,14,26,.55); backdrop-filter: blur(14px); border-right: 1px solid var(--glass-line); }
+:root:not([data-theme="light"]) .side-btn { transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+:root:not([data-theme="light"]) .side-btn:hover { transform: translateX(4px); }
+:root:not([data-theme="light"]) .side-btn.on {
+  background: linear-gradient(90deg, rgba(var(--glow), .22), transparent);
+  box-shadow: inset 3px 0 0 rgb(var(--glow)), 0 0 18px rgba(var(--glow), .15);
+}
+:root:not([data-theme="light"]) .brand-icon-box { box-shadow: 0 0 16px rgba(var(--glow), .55); animation: pulseGlow 3s ease-in-out infinite; }
+:root:not([data-theme="light"]) .brand-title {
+  background: linear-gradient(90deg, #e0f2fe, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-weight: 800; letter-spacing: .4px;
+}
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 10px rgba(var(--glow), .4);} 50% { box-shadow: 0 0 22px rgba(var(--glow), .85);} }
+
+/* buttons */
+:root:not([data-theme="light"]) .btn { transition: transform .15s ease, box-shadow .15s ease; }
+:root:not([data-theme="light"]) .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(var(--glow), .25); }
+
+/* page enter animation */
+.main > * { animation: pageIn .35s ease both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px) scale(.995);} to { opacity: 1; transform: none; } }
+
+/* ---------- Process Tree 3D ---------- */
+.ptree-canvas { perspective: 1400px; }
+.ptree-node { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; transform-style: preserve-3d; }
+.ptree-node:hover { transform: translateY(-4px) rotateX(6deg) scale(1.03); }
+.ptree-pulse { animation: ptPulse 1.6s ease-in-out infinite; }
+@keyframes ptPulse { 0%,100% { box-shadow: 0 0 10px rgba(244,63,94,.35);} 50% { box-shadow: 0 0 28px rgba(244,63,94,.85);} }
+.ptree-flow { position: relative; overflow: hidden; }
+.ptree-flow::after {   /* light packet travelling down the connector */
+  content: ""; position: absolute; left: 0; width: 100%; height: 8px; top: -8px;
+  background: linear-gradient(180deg, transparent, #fff, transparent); opacity: .85;
+  animation: ptFlow 1.8s linear infinite;
+}
+@keyframes ptFlow { to { top: 100%; } }
+
+/* ---------- AI Insights page ---------- */
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ai-gauge { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.ai-gauge > i { display: block; height: 100%; border-radius: 99px; transition: width .6s ease; }
+.kc-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.kc-step { padding: 6px 12px; border-radius: 8px; font-size: 11px; border: 1px solid var(--line); color: var(--dim); }
+.kc-step.on { color: #fff; border-color: #fb7185; background: rgba(244,63,94,.2); animation: ptPulse 1.6s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Guardian command-centre refinement ---------- */
+.ptree-toolbar { gap: 14px; }
+.ptree-toolbar > div:first-child { min-width: 220px; }
+.ptree-toolbar .mono { letter-spacing: .02em; }
+.ptree-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, rgba(7,15,31,.92), rgba(12,25,48,.72));
+  border-bottom: 1px solid rgba(56,189,248,.12);
+}
+.ptree-metric {
+  min-height: 48px; display: flex; align-items: center; gap: 9px;
+  padding: 8px 11px; border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+  border: 1px solid rgba(148,163,184,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 7px 18px rgba(0,0,0,.14);
+}
+.ptree-metric strong { color: #f8fafc; font: 700 17px/1 'JetBrains Mono', monospace; }
+.ptree-metric span:last-child { color: #9fb2ca; font-size: 10px; letter-spacing: .045em; text-transform: uppercase; }
+.ptree-metric-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.ptree-metric-dot.safe { background: #34d399; box-shadow: 0 0 12px #34d39999; }
+.ptree-metric-dot.danger { background: #fb7185; box-shadow: 0 0 12px #fb718599; }
+.ptree-metric-dot.info { background: #38bdf8; box-shadow: 0 0 12px #38bdf899; }
+.ptree-search-result { border-color: rgba(56,189,248,.2); }
+.ptree-legend { background: rgba(4,10,22,.32); }
+.ptree-canvas {
+  background-image: radial-gradient(rgba(125,211,252,.12) .8px, transparent .8px);
+  background-size: 22px 22px;
+  scrollbar-color: rgba(56,189,248,.42) rgba(7,14,31,.4);
+}
+.ptree-node { backdrop-filter: blur(12px); outline: 1px solid rgba(255,255,255,.035); }
+.ptree-node:focus-visible { outline: 2px solid #facc15; outline-offset: 4px; }
+.ptree-empty { min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: #7dd3fc; text-align: center; }
+.ptree-empty strong { color: #e2e8f0; font-size: 14px; }
+.ptree-empty span { color: #94a3b8; font-size: 11px; }
+@media (max-width: 720px) {
+  .ptree-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; }
+  .ptree-toolbar { align-items: flex-start !important; }
+  .ptree-toolbar > div:last-child { width: 100%; flex-wrap: wrap; }
+  .ptree-canvas { align-items: flex-start !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptree-node:hover { transform: none; }
+}
