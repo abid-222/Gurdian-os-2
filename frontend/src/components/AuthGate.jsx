@@ -6,8 +6,113 @@ import { Shield, Lock, Unlock, KeyRound, CheckCircle2, AlertTriangle, ChevronRig
 import { api, setSessionToken } from '../api'
 import { Btn } from './ui'
 
-// Rich 3D Holographic Guardian OS Canvas (Dual Polyhedra + Gyroscope Rings + 3D Grid + Constellation)
+// Subtle full-screen cyber horizon grid + drifting constellation (never collides with foreground text)
 function Guardian3DBackground({ mouseOffset }) {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let animId = 0
+    let frame = 0
+
+    const stars = Array.from({ length: 70 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 137) % 100) / 100,
+      r: (i % 2) + 0.9,
+      speed: 0.00018 + (i % 4) * 0.00008,
+      hue: i % 2 === 0 ? '56, 189, 248' : '16, 185, 129',
+    }))
+
+    const render = () => {
+      frame++
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      ctx.clearRect(0, 0, w, h)
+
+      // Ambient top-left emerald & bottom-right cyan glow
+      const g1 = ctx.createRadialGradient(w * 0.25, h * 0.35, 10, w * 0.25, h * 0.35, Math.max(w, h) * 0.55)
+      g1.addColorStop(0, 'rgba(16, 185, 129, 0.14)')
+      g1.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)')
+      g1.addColorStop(1, 'rgba(6, 9, 17, 0)')
+      ctx.fillStyle = g1
+      ctx.fillRect(0, 0, w, h)
+
+      // Subtle scrolling perspective floor grid at bottom 42%
+      const horizonY = h * 0.58
+      const mx = mouseOffset.current.x * 28
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, horizonY, w, h - horizonY)
+      ctx.clip()
+
+      const cols = 16
+      for (let i = -cols; i <= cols; i++) {
+        const xTop = w / 2 + i * (w / 24) + mx * 0.4
+        const xBot = w / 2 + i * (w / 7) + mx
+        ctx.beginPath()
+        ctx.moveTo(xTop, horizonY)
+        ctx.lineTo(xBot, h)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
+      const scroll = (frame * 0.45) % 40
+      for (let row = 0; row < 10; row++) {
+        const t = (row * 40 + scroll) / 400
+        const y = horizonY + Math.pow(t, 1.7) * (h - horizonY)
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.lineTo(w, y)
+        ctx.strokeStyle = `rgba(16, 185, 129, ${0.03 + t * 0.11})`
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
+      ctx.restore()
+
+      // Gentle drifting stars
+      stars.forEach(st => {
+        const sy = ((st.y - frame * st.speed) % 1 + 1) % 1
+        const sx = st.x + mouseOffset.current.x * 0.012
+        ctx.beginPath()
+        ctx.arc(sx * w, sy * h, st.r, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(${st.hue}, 0.38)`
+        ctx.fill()
+      })
+
+      animId = requestAnimationFrame(render)
+    }
+
+    render()
+    return () => {
+      if (animId) cancelAnimationFrame(animId)
+    }
+  }, [mouseOffset])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+        zIndex: 0,
+      }}
+    />
+  )
+}
+
+// Dedicated 3D Holographic Core Viewport (sharp, unobstructed, 60fps)
+function CoreHologram({ mouseOffset }) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -38,7 +143,6 @@ function Guardian3DBackground({ mouseOffset }) {
       [9, 5], [4, 11], [2, 10], [6, 7], [8, 1],
     ]
 
-    // Inner Octahedron Core
     const innerVerts = [
       [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
     ]
@@ -48,15 +152,6 @@ function Guardian3DBackground({ mouseOffset }) {
       [2, 4], [4, 3], [3, 5], [5, 2],
     ]
 
-    // 3D Starfield Constellation
-    const stars = Array.from({ length: 85 }, (_, i) => ({
-      x: (((i * 73) % 440) - 220) / 80,
-      y: (((i * 137) % 320) - 160) / 80,
-      z: (((i * 53) % 320) - 160) / 80,
-      r: (i % 3) + 1,
-      hue: i % 2 === 0 ? '56, 189, 248' : '16, 185, 129',
-    }))
-
     const render = () => {
       frame++
       const w = canvas.clientWidth
@@ -65,133 +160,70 @@ function Guardian3DBackground({ mouseOffset }) {
         canvas.width = w
         canvas.height = h
       }
-
       ctx.clearRect(0, 0, w, h)
 
-      // Center of the 3D Holographic Core: left hero area on desktop, top-center on mobile
-      const isWide = w >= 900
-      const coreCx = isWide ? w * 0.28 : w * 0.5
-      const coreCy = isWide ? h * 0.50 : h * 0.24
-
-      // Multi-stop Aurora Cyber Glow
-      const aurora = ctx.createRadialGradient(coreCx, coreCy, 20, coreCx, coreCy, Math.max(w, h) * 0.65)
-      aurora.addColorStop(0, 'rgba(16, 185, 129, 0.26)')
-      aurora.addColorStop(0.35, 'rgba(56, 189, 248, 0.14)')
-      aurora.addColorStop(0.68, 'rgba(167, 139, 250, 0.08)')
-      aurora.addColorStop(1, 'rgba(8, 10, 15, 0)')
-      ctx.fillStyle = aurora
-      ctx.fillRect(0, 0, w, h)
-
-      const t = frame * 0.009 + mouseOffset.current.x * 0.5
-      const p = frame * 0.005 + mouseOffset.current.y * 0.4
+      const cx = w / 2
+      const cy = h / 2
+      const t = frame * 0.012 + mouseOffset.current.x * 0.55
+      const p = frame * 0.007 + mouseOffset.current.y * 0.45
       const cosT = Math.cos(t)
       const sinT = Math.sin(t)
       const cosP = Math.cos(p)
       const sinP = Math.sin(p)
 
-      const project = (x, y, z, scaleMul = 1, rotOffset = 0, cx = coreCx, cy = coreCy) => {
+      const project = (x, y, z, rotOffset = 0) => {
         const cT = rotOffset ? Math.cos(t * rotOffset) : cosT
         const sT = rotOffset ? Math.sin(t * rotOffset) : sinT
         const x1 = x * cT - z * sT
         const z1 = x * sT + z * cT
         const y2 = y * cosP - z1 * sinP
-        const z2 = y * sinP + z1 * cosP + 4.3
+        const z2 = y * sinP + z1 * cosP + 3.8
         if (z2 <= 0.35) return null
-        const s = (Math.min(w, h) * 0.58 * scaleMul) / z2
-        return { x: cx + x1 * s, y: cy + y2 * s, z: z2 }
+        const s = (Math.min(w, h) * 0.95) / z2
+        return { x: cx + x1 * s, y: cy + y2 * s }
       }
 
-      // 1. 3D Perspective Horizon Floor Grid (scrolling forward)
-      ctx.save()
-      ctx.lineWidth = 1
-      const gridY = 1.95
-      const gRange = 6.0
-      const zScroll = (frame * 0.025) % 0.65
-      for (let gx = -gRange; gx <= gRange; gx += 0.65) {
-        const pA = project(gx, gridY, -gRange, 1.25, 0, w / 2, h * 0.54)
-        const pB = project(gx, gridY, gRange, 1.25, 0, w / 2, h * 0.54)
-        if (pA && pB) {
-          ctx.beginPath()
-          ctx.moveTo(pA.x, pA.y)
-          ctx.lineTo(pB.x, pB.y)
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)'
-          ctx.stroke()
-        }
-      }
-      for (let gz = -gRange; gz <= gRange; gz += 0.65) {
-        const zPos = gz + zScroll
-        const pA = project(-gRange, gridY, zPos, 1.25, 0, w / 2, h * 0.54)
-        const pB = project(gRange, gridY, zPos, 1.25, 0, w / 2, h * 0.54)
-        if (pA && pB) {
-          ctx.beginPath()
-          ctx.moveTo(pA.x, pA.y)
-          ctx.lineTo(pB.x, pB.y)
-          ctx.strokeStyle = 'rgba(16, 185, 129, 0.13)'
-          ctx.stroke()
-        }
-      }
-      ctx.restore()
+      // Core glow
+      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.48)
+      glow.addColorStop(0, 'rgba(16, 185, 129, 0.24)')
+      glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.09)')
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, w, h)
 
-      // 2. Full-Viewport 3D Constellation Starfield
-      const projStars = stars.map(st => ({ ...st, pr: project(st.x, st.y, st.z, 1.75, 0.35, w / 2, h / 2) })).filter(s => s.pr)
-      projStars.forEach((st, idx) => {
-        ctx.beginPath()
-        ctx.arc(st.pr.x, st.pr.y, st.r * 1.1, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(${st.hue}, 0.58)`
-        ctx.fill()
-
-        if (idx % 2 === 0 && projStars[idx + 1]) {
-          const nxt = projStars[idx + 1]
-          const dist = Math.hypot(st.pr.x - nxt.pr.x, st.pr.y - nxt.pr.y)
-          if (dist < 170) {
-            ctx.beginPath()
-            ctx.moveTo(st.pr.x, st.pr.y)
-            ctx.lineTo(nxt.pr.x, nxt.pr.y)
-            ctx.strokeStyle = `rgba(${st.hue}, 0.19)`
-            ctx.lineWidth = 0.9
-            ctx.stroke()
-          }
-        }
-      })
-
-      // 3. 3D Gyroscope Orbital Rings + Orbiting Energy Nodes
-      const ringConfigs = [
-        { rad: 1.72, tiltX: 0.45, color: 'rgba(16, 185, 129, 0.55)', speed: 0.022 },
-        { rad: 2.02, tiltX: -0.58, color: 'rgba(56, 189, 248, 0.48)', speed: -0.017 },
-        { rad: 2.30, tiltX: 0.18, color: 'rgba(167, 139, 250, 0.38)', speed: 0.013 },
+      // Orbital rings
+      const rings = [
+        { rad: 1.52, tiltX: 0.45, color: 'rgba(16, 185, 129, 0.55)', speed: 0.024 },
+        { rad: 1.76, tiltX: -0.55, color: 'rgba(56, 189, 248, 0.45)', speed: -0.018 },
       ]
-      ringConfigs.forEach(rc => {
+      rings.forEach(rc => {
         ctx.beginPath()
-        for (let a = 0; a <= 72; a++) {
-          const ang = (a / 72) * Math.PI * 2
-          const rx = Math.cos(ang) * rc.rad
-          const ry = Math.sin(ang) * rc.rad * rc.tiltX
-          const rz = Math.sin(ang) * rc.rad
-          const pr = project(rx, ry, rz)
+        for (let a = 0; a <= 64; a++) {
+          const ang = (a / 64) * Math.PI * 2
+          const pr = project(Math.cos(ang) * rc.rad, Math.sin(ang) * rc.rad * rc.tiltX, Math.sin(ang) * rc.rad)
           if (!pr) continue
           if (a === 0) ctx.moveTo(pr.x, pr.y)
           else ctx.lineTo(pr.x, pr.y)
         }
         ctx.strokeStyle = rc.color
-        ctx.lineWidth = 1.3
+        ctx.lineWidth = 1.2
         ctx.stroke()
 
-        // Orbiting glowing energy orb
         const orbAng = frame * rc.speed
         const orbPr = project(Math.cos(orbAng) * rc.rad, Math.sin(orbAng) * rc.rad * rc.tiltX, Math.sin(orbAng) * rc.rad)
         if (orbPr) {
           ctx.beginPath()
-          ctx.arc(orbPr.x, orbPr.y, 4, 0, Math.PI * 2)
+          ctx.arc(orbPr.x, orbPr.y, 3.5, 0, Math.PI * 2)
           ctx.fillStyle = '#ffffff'
           ctx.shadowColor = '#34d399'
-          ctx.shadowBlur = 14
+          ctx.shadowBlur = 12
           ctx.fill()
           ctx.shadowBlur = 0
         }
       })
 
-      // 4. Outer Icosahedron Wireframe
-      const projOuter = outerVerts.map(v => project(v[0] * 1.32, v[1] * 1.32, v[2] * 1.32))
+      // Outer Icosahedron
+      const projOuter = outerVerts.map(v => project(v[0] * 1.15, v[1] * 1.15, v[2] * 1.15))
       outerEdges.forEach(([a, b]) => {
         const pa = projOuter[a]
         const pb = projOuter[b]
@@ -199,24 +231,21 @@ function Guardian3DBackground({ mouseOffset }) {
         ctx.beginPath()
         ctx.moveTo(pa.x, pa.y)
         ctx.lineTo(pb.x, pb.y)
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.58)'
-        ctx.lineWidth = 1.6
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)'
+        ctx.lineWidth = 1.4
         ctx.stroke()
       })
       projOuter.forEach(pv => {
         if (!pv) return
         ctx.beginPath()
-        ctx.arc(pv.x, pv.y, 3.6, 0, Math.PI * 2)
+        ctx.arc(pv.x, pv.y, 3, 0, Math.PI * 2)
         ctx.fillStyle = '#38bdf8'
-        ctx.shadowColor = '#38bdf8'
-        ctx.shadowBlur = 10
         ctx.fill()
-        ctx.shadowBlur = 0
       })
 
-      // 5. Inner Counter-Rotating Pulsing Core
-      const pulse = 0.72 + Math.sin(frame * 0.04) * 0.07
-      const projInner = innerVerts.map(v => project(v[0] * pulse, v[1] * pulse, v[2] * pulse, 1, -1.4))
+      // Inner Octahedron
+      const pulse = 0.62 + Math.sin(frame * 0.04) * 0.06
+      const projInner = innerVerts.map(v => project(v[0] * pulse, v[1] * pulse, v[2] * pulse, -1.4))
       innerEdges.forEach(([a, b]) => {
         const pa = projInner[a]
         const pb = projInner[b]
@@ -224,8 +253,8 @@ function Guardian3DBackground({ mouseOffset }) {
         ctx.beginPath()
         ctx.moveTo(pa.x, pa.y)
         ctx.lineTo(pb.x, pb.y)
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)'
-        ctx.lineWidth = 1.8
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'
+        ctx.lineWidth = 1.6
         ctx.stroke()
       })
 
@@ -238,19 +267,7 @@ function Guardian3DBackground({ mouseOffset }) {
     }
   }, [mouseOffset])
 
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-        zIndex: 0,
-      }}
-    />
-  )
+  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
 }
 
 export default function AuthGate({ authStatus, onSuccess }) {
@@ -374,63 +391,110 @@ export default function AuthGate({ authStatus, onSuccess }) {
           alignItems: 'center',
         }}
       >
-        {/* Left Hero Branding over visible 3D Holographic Core */}
-        <div style={{ textAlign: 'left', padding: '12px 8px' }}>
-          <div
-            className="mono"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '5px 12px',
-              borderRadius: 999,
-              fontSize: 10.5,
-              letterSpacing: '0.12em',
-              color: '#34d399',
-              background: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              marginBottom: 14,
-            }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
-            HOST INTRUSION &amp; DEADLOCK MONITOR
+        {/* Left Command Console Identity + Dedicated 3D Core Viewport */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div>
+            <div
+              className="mono"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 11px',
+                borderRadius: 999,
+                fontSize: 10.5,
+                letterSpacing: '0.12em',
+                color: '#34d399',
+                background: 'rgba(16, 185, 129, 0.10)',
+                border: '1px solid rgba(16, 185, 129, 0.30)',
+                marginBottom: 12,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
+              HOST INTRUSION &amp; DEADLOCK MONITOR
+            </div>
+
+            <div
+              className="mono"
+              style={{
+                fontSize: 38,
+                fontWeight: 800,
+                lineHeight: 1.05,
+                letterSpacing: '0.10em',
+                background: 'linear-gradient(135deg, #f8fafc 0%, #38bdf8 55%, #34d399 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              GUARDIAN OS
+            </div>
+            <div className="mono" style={{ fontSize: 11.5, color: '#94a3b8', letterSpacing: '0.16em', marginTop: 6 }}>
+              KERNEL TELEMETRY &amp; INTRUSION DEFENSE
+            </div>
           </div>
 
+          {/* Dedicated Framed 3D Core Viewport */}
           <div
-            className="mono"
             style={{
-              fontSize: 42,
-              fontWeight: 800,
-              lineHeight: 1.08,
-              letterSpacing: '0.12em',
-              background: 'linear-gradient(135deg, #34d399 0%, #38bdf8 50%, #c084fc 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              filter: 'drop-shadow(0 6px 22px rgba(16, 185, 129, 0.35))',
+              position: 'relative',
+              height: 205,
+              borderRadius: 14,
+              background: 'rgba(8, 12, 22, 0.85)',
+              border: '1px solid rgba(56, 189, 248, 0.24)',
+              overflow: 'hidden',
+              boxShadow: 'inset 0 0 30px rgba(16, 185, 129, 0.08)',
             }}
           >
-            GUARDIAN OS
-          </div>
-          <div className="mono" style={{ fontSize: 12, color: '#cbd5e1', letterSpacing: '0.16em', marginTop: 8 }}>
-            KERNEL TELEMETRY &amp; INTRUSION DEFENSE
+            <CoreHologram mouseOffset={mouseOffset} />
+            <div
+              className="mono"
+              style={{
+                position: 'absolute',
+                top: 10,
+                left: 12,
+                fontSize: 10,
+                color: '#34d399',
+                letterSpacing: '0.1em',
+                pointerEvents: 'none',
+              }}
+            >
+              CORE // ONLINE
+            </div>
+            <div
+              className="mono"
+              style={{
+                position: 'absolute',
+                bottom: 10,
+                right: 12,
+                fontSize: 10,
+                color: '#64748b',
+                letterSpacing: '0.08em',
+                pointerEvents: 'none',
+              }}
+            >
+              127.0.0.1 · ZERO CLOUD
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 22 }}>
-            {['19 Behavioral Rules', 'PBKDF2-SHA256 Auth', 'Deadlock & Process Lab', 'AI Kill-Chain'].map(tag => (
-              <span
-                key={tag}
-                className="mono"
+          {/* 3 Clean Capability Tiles */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+            {[
+              { k: '19 RULES', v: 'Behavioral HIDS' },
+              { k: 'PBKDF2', v: 'SHA-256 Guard' },
+              { k: 'WFG + BANKER', v: 'Deadlock Lab' },
+            ].map(item => (
+              <div
+                key={item.k}
                 style={{
-                  fontSize: 11,
-                  color: '#cbd5e1',
-                  padding: '5px 10px',
-                  borderRadius: 8,
-                  background: 'rgba(15, 23, 42, 0.75)',
-                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'rgba(13, 18, 30, 0.85)',
+                  border: '1px solid rgba(148, 163, 184, 0.16)',
                 }}
               >
-                {tag}
-              </span>
+                <div className="mono" style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8' }}>{item.k}</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{item.v}</div>
+              </div>
             ))}
           </div>
         </div>
