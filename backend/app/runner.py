@@ -1,7 +1,7 @@
 # OWNER: Abid (Lead Developer - AI + backend core)
 # PURPOSE: Runs the Bash/PowerShell collectors, caches results, saves baselines
 # VIVA: be ready to explain the input, the processing and the output of this file.
-import os, shutil, subprocess, time
+import hashlib, os, shutil, subprocess, time
 from datetime import datetime
 from pathlib import Path
 from app.parsers import KEY, VAL, annotate, parse
@@ -11,8 +11,18 @@ from risk.engine import evaluate, score
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = {"linux": "bash/linux", "windows": "bash/windows-bridge"}   # fixed whitelist
 USER_WATCH = Path(os.environ.get("GUARDIAN_WATCHLIST_USER", ROOT / "data" / "watchlist.user.conf"))   # files added with "Add File to Watch"
+VAULT_BACKUP_DIR = ROOT / "data" / "vault_backups"
 CACHE = {}
 iso = lambda t: datetime.fromtimestamp(t).isoformat(timespec="seconds")
+
+def resolve_host_path(p: str) -> Path:
+    if os.name == "nt":
+        s = p.replace("\\", "/")
+        if s.startswith("/mnt/") and len(s) > 6 and s[6] == "/":
+            return Path(f"{s[5].upper()}:/{s[7:]}")
+        if len(s) > 2 and s[0] == "/" and s[1].isalpha() and s[2] == "/":
+            return Path(f"{s[1].upper()}:/{s[3:]}")
+    return Path(p)
 
 def find_bash():
     b = shutil.which("bash")
@@ -44,7 +54,31 @@ def save_baseline(module, source):
     with db() as c:
         c.execute("DELETE FROM baselines WHERE module=? AND source=?", (module, source))
         c.executemany("INSERT OR REPLACE INTO baselines VALUES(?,?,?,?)", [(module, source, k, v) for k, v in pairs.items()])
+    if module == "integrity":
+        VAULT_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        for k in pairs:
+            try:
+                src_path = resolve_host_path(k)
+                if src_path.is_file() and src_path.stat().st_size <= 5_000_000:
+                    bak = VAULT_BACKUP_DIR / f"{hashlib.sha256(k.encode()).hexdigest()}.bak"
+                    shutil.copyfile(src_path, bak)
+            except Exception:
+                pass
     add_events([(int(time.time()), module, source, "baseline_saved", f"{len(pairs)} items")]); return len(pairs)
+
+def restore_integrity_file(path_str: str) -> dict:
+    bak = VAULT_BACKUP_DIR / f"{hashlib.sha256(path_str.encode()).hexdigest()}.bak"
+    if not bak.is_file():
+        raise FileNotFoundError("No baseline backup found for this file. Save Baseline before tampering.")
+    target = resolve_host_path(path_str)
+    target.write_bytes(bak.read_bytes())
+    with db() as c:
+        c.execute("UPDATE alerts SET acknowledged=1 WHERE module='integrity' AND acknowledged=0")
+    add_events([(int(time.time()), "integrity", "windows" if os.name == "nt" else "linux", "file_restored", f"Restored {path_str} from baseline")])
+    from database.db import record_score
+    record_score()
+    CACHE.clear()
+    return {"ok": True, "path": path_str}
 
 def track(module, source, rows, now):   # first-seen time for persistence / usb items
     seen = {}

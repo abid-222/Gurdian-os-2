@@ -3,7 +3,7 @@
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
 import { Search, Save, Activity, Radio, Download, ArrowRight, AlertTriangle } from 'lucide-react'
-import { saveBaseline, toCsv } from '../api'
+import { api, saveBaseline, toCsv } from '../api'
 import { useScan } from '../hooks/useScan'
 import Radar from '../components/Radar'
 import { Badge, Btn, Card, ErrorBox, Table } from '../components/ui'
@@ -101,9 +101,30 @@ export default function Network({ src }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 12, color: 'var(--r)' }}>
             <AlertTriangle size={15} /> Unbaselined / Rogue Listening Ports Detected ({newPorts.length})
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {newPorts.map((p, idx) => (
-              <Badge key={idx} v={`NEW: ${p.proto} :${p.local_port} (${p.process || 'unknown'})`} tone="r" />
+              <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 8, background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(229, 72, 77, 0.35)' }}>
+                <Badge v={`NEW: ${p.proto} :${p.local_port} (${p.process || 'unknown'})`} tone="r" />
+                {p.local_port && (
+                  <Btn
+                    variant="danger"
+                    className="btn-sm"
+                    onClick={async () => {
+                      setErr('')
+                      setMsg('')
+                      try {
+                        const res = await api('/api/network/kill-port', 'POST', { port: Number(p.local_port) })
+                        setMsg(`Terminated port :${p.local_port} (${res.killed?.[0]?.name || 'process'})`)
+                        run(true)
+                      } catch (e) {
+                        setErr(e.message)
+                      }
+                    }}
+                  >
+                    Kill :{p.local_port}
+                  </Btn>
+                )}
+              </div>
             ))}
           </div>
         </div>

@@ -18,6 +18,7 @@ data/*.db-journal
 data/*.log
 !data/.gitkeep
 data/watchlist.user.conf
+data/vault_backups/
 
 # Environment Variables & Secrets
 .env

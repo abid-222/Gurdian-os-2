@@ -127,6 +127,19 @@ export default function FileVault({ src }) {
               <ShieldAlert size={14} color="var(--r)" />
             </div>
           </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            <Btn
+              variant="danger"
+              onClick={() => act(() => api('/api/integrity/restore', 'POST', { path: r.path }), `Restored ${r.path} from baseline`)}
+            >
+              Restore from Baseline
+            </Btn>
+            <Btn
+              onClick={() => act(() => saveBaseline('integrity', src), 'Baseline updated to current hash')}
+            >
+              Approve &amp; Update Baseline
+            </Btn>
+          </div>
         </Card>
       ))}
 

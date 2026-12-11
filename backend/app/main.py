@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import auth_guard, deadlock, live, report, terminal
 from app.parsers import COLS, KEY
-from app.runner import BASH, CACHE, FOLDER, ROOT, USER_WATCH, history, save_baseline, scan_one
+from app.runner import BASH, CACHE, FOLDER, ROOT, USER_WATCH, history, restore_integrity_file, save_baseline, scan_one
 from database import db as database
 from risk.engine import level
 from ai.insights import build_insights   # Abid's AI layer
@@ -158,6 +158,45 @@ def watch(d: dict):
     txt = USER_WATCH.read_text(encoding="utf-8") if USER_WATCH.exists() else ""
     if p not in txt.split("\n"): USER_WATCH.write_text(txt.rstrip("\n") + ("\n" if txt else "") + p + "\n", encoding="utf-8")
     CACHE.clear(); return {"ok": True}
+
+@api.post("/api/network/kill-port")
+def kill_port(d: dict):
+    import psutil
+    try:
+        port = int(d.get("port", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "invalid port")
+    if not (1 <= port <= 65535): raise HTTPException(400, "invalid port")
+    killed = []
+    for c in psutil.net_connections(kind="inet"):
+        if c.laddr and c.laddr.port == port and c.status == "LISTEN" and c.pid:
+            if c.pid <= 4 or c.pid == os.getpid():
+                raise HTTPException(400, f"cannot terminate critical process (PID {c.pid}) on port {port}")
+            try:
+                p = psutil.Process(c.pid)
+                pname = p.name()
+                p.terminate()
+                killed.append({"pid": c.pid, "name": pname})
+            except psutil.NoSuchProcess:
+                pass
+            except psutil.AccessDenied:
+                raise HTTPException(403, f"permission denied terminating PID {c.pid} on port {port}")
+    if not killed:
+        raise HTTPException(404, f"no killable listening process found on port {port}")
+    database.add_events([(int(time.time()), "network", "windows" if os.name == "nt" else "linux", "port_killed", f"Terminated port :{port} ({killed[0]['name']} PID {killed[0]['pid']})")])
+    CACHE.clear()
+    return {"ok": True, "port": port, "killed": killed}
+
+@api.post("/api/integrity/restore")
+def restore_file(d: dict):
+    p = str(d.get("path", "")).strip()
+    if not p or ".." in p: raise HTTPException(400, "invalid path")
+    try:
+        return restore_integrity_file(p)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, f"permission denied restoring {p}: {e}")
 
 DEMO = {"linux": {"port", "temp", "deleted", "file", "reset"}, "windows": {"port", "temp", "startup", "file", "reset"}}
 @api.post("/api/demo/{action}")
