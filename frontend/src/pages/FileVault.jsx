@@ -28,10 +28,11 @@ export default function FileVault({ src }) {
   const noBaseline = rawRows.filter(r => !r.status || r.status === 'NO BASELINE')
 
   const act = async (f, ok) => {
+    setErr('')
+    setMsg('')
     try {
       await f()
       setMsg(ok)
-      setErr('')
       run()
     } catch (e) {
       setErr(e.message)

@@ -52,6 +52,16 @@ const SCENARIOS = {
       howDetected: 'Audits startup registry hives against baseline and flags unauthorized entries as NEW.',
       expectedPoints: '+20 pts',
     },
+    {
+      id: 'file',
+      title: 'File Vault Tampering',
+      mitre: 'T1565.001 · Data Manipulation',
+      desc: 'Modifies %TEMP%\\guardian_demo_watched.txt to alter its cryptographic SHA-256 digest.',
+      verifyMod: 'integrity',
+      route: '#/integrity',
+      howDetected: 'Recomputes SHA-256 hashes and flags mismatch against baseline as CHANGED.',
+      expectedPoints: '+25 pts',
+    },
   ],
   linux: [
     {

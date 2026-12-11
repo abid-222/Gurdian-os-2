@@ -52,9 +52,11 @@ def kill_process(pid: int):
         raise HTTPException(400, "cannot terminate critical system or guardian process")
     try:
         p = psutil.Process(pid)
+        pname = p.name()
         p.terminate()
+        database.add_events([(int(time.time()), "process", "windows" if os.name == "nt" else "linux", "process_killed", f"Terminated {pname} (PID {pid})")])
         CACHE.clear()
-        return {"ok": True, "pid": pid}
+        return {"ok": True, "pid": pid, "name": pname}
     except psutil.NoSuchProcess:
         CACHE.clear()
         return {"ok": True, "pid": pid, "note": "already exited"}
@@ -157,7 +159,7 @@ def watch(d: dict):
     if p not in txt.split("\n"): USER_WATCH.write_text(txt.rstrip("\n") + ("\n" if txt else "") + p + "\n", encoding="utf-8")
     CACHE.clear(); return {"ok": True}
 
-DEMO = {"linux": {"port", "temp", "deleted", "file", "reset"}, "windows": {"port", "temp", "startup", "reset"}}
+DEMO = {"linux": {"port", "temp", "deleted", "file", "reset"}, "windows": {"port", "temp", "startup", "file", "reset"}}
 @api.post("/api/demo/{action}")
 def demo(action: str, source: str = "linux"):
     import subprocess
@@ -167,8 +169,25 @@ def demo(action: str, source: str = "linux"):
 
 @api.post("/api/deadlock/action/{action}")
 def deadlock_action(action: str, source: str = "linux"):
+    import json
     if action not in {"create", "prevent", "resolve", "status", "cleanup"}: raise HTTPException(404, "invalid deadlock action")
-    return deadlock.run_deadlock_action(action, source)
+    res = deadlock.run_deadlock_action(action, source)
+    if not res.get("error"):
+        if action == "create":
+            database.save_alerts("deadlock", source, [{
+                "rule": "deadlock_circular_wait",
+                "severity": "HIGH",
+                "message": "OS Deadlock detected: circular wait between P1 and P2",
+                "evidence": json.dumps(res),
+                "points": 20,
+                "reference": "T1499 · Endpoint Denial of Service",
+            }])
+        elif action in ("prevent", "resolve", "cleanup"):
+            with database.db() as c:
+                c.execute("UPDATE alerts SET acknowledged=1 WHERE rule_id='deadlock_circular_wait' AND acknowledged=0")
+            database.add_events([(int(time.time()), "deadlock", source, f"deadlock_{action}", f"Deadlock {action} executed")])
+            database.record_score()
+    return res
 
 @api.post("/api/deadlock/banker")
 def deadlock_banker(d: dict):

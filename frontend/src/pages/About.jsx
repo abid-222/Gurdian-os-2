@@ -25,44 +25,44 @@ const TEAM = [
     contribution: 'Architected the core asynchronous daemon, live kernel telemetry streaming, 3D Deadlock & Process Tree visualizers, optional PBKDF2 Auth, and MITRE ATT&CK behavioral engine.'
   },
   {
-    name: 'Open Slot #2',
-    id: 'TBD',
-    initials: '02',
-    role: 'Slot Available — To Be Added',
+    name: 'Abir',
+    id: 'Member #2',
+    initials: 'AB',
+    role: '2nd Lead — Frontend Experience & Process Tree',
     lead: false,
-    empty: true,
-    modules: ['Reserved'],
-    contribution: 'Team member slot reserved for future assignment.'
+    empty: false,
+    modules: ['Design System', 'Process Tree', 'Alerts UI', 'Overview'],
+    contribution: 'Built the responsive dashboard shell, process tree visualization, alert evidence drawer, and shared UI component system.'
   },
   {
-    name: 'Open Slot #3',
-    id: 'TBD',
-    initials: '03',
-    role: 'Slot Available — To Be Added',
+    name: 'Richi',
+    id: 'Member #3',
+    initials: 'RI',
+    role: 'Network & Authentication Security',
     lead: false,
-    empty: true,
-    modules: ['Reserved'],
-    contribution: 'Team member slot reserved for future assignment.'
+    empty: false,
+    modules: ['Auth Guard', 'Network Radar', 'Auth Logs', 'USB Monitor'],
+    contribution: 'Implemented network port baseline comparison, SSH/Windows login auditing, USB device tracking, and PBKDF2 authentication.'
   },
   {
-    name: 'Open Slot #4',
-    id: 'TBD',
-    initials: '04',
-    role: 'Slot Available — To Be Added',
+    name: 'Sohom',
+    id: 'Member #4',
+    initials: 'SO',
+    role: 'Deadlock Lab & Attack Simulation',
     lead: false,
-    empty: true,
-    modules: ['Reserved'],
-    contribution: 'Team member slot reserved for future assignment.'
+    empty: false,
+    modules: ['Deadlock Lab', 'Banker Algorithm', 'WFG Cycle', 'Demo Lab'],
+    contribution: 'Developed the interactive Deadlock Lab (WFG, Banker safety, 3D visualizer) and controlled attack simulation scenarios.'
   },
   {
-    name: 'Open Slot #5',
-    id: 'TBD',
-    initials: '05',
-    role: 'Slot Available — To Be Added',
+    name: 'Alfi',
+    id: 'Member #5',
+    initials: 'AL',
+    role: 'OS Monitoring, Reports & QA',
     lead: false,
-    empty: true,
-    modules: ['Reserved'],
-    contribution: 'Team member slot reserved for future assignment.'
+    empty: false,
+    modules: ['Safe Terminal', 'File Vault', 'Reports Export', 'QA Suite'],
+    contribution: 'Engineered the sandboxed WebSocket terminal, SHA-256 file integrity vault, JSON/HTML reporting, and contract tests.'
   }
 ]
 

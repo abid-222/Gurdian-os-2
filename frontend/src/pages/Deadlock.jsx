@@ -121,7 +121,7 @@ const panelStyle = {
   padding: '14px 16px',
 }
 
-export default function Deadlock({ src }) {
+export default function Deadlock({ src, bump }) {
   const [labMode, setLabMode] = useState('kernel')
   const [activeMode, setActiveMode] = useState('idle')
   const [statusData, setStatusData] = useState(null)
@@ -229,6 +229,7 @@ export default function Deadlock({ src }) {
           setStatusData(null)
           setActionNote(null)
         }
+        bump?.()
       }
     } catch (err) {
       setActionNote({ tone: 'err', text: err?.message || 'Backend error' })

@@ -175,6 +175,7 @@ export default function Process({ src }) {
   const [sel, setSel]           = useState(null)
   const [livePoll, setLivePoll] = useState(true)
   const [killing, setKilling]   = useState(false)
+  const [confirmKill, setConfirmKill] = useState(false)
   const [lastScanAt, setLastScanAt] = useState(new Date().toLocaleTimeString())
 
   const all  = data?.rows || []
@@ -214,6 +215,7 @@ export default function Process({ src }) {
         return n
       })
     }
+    setConfirmKill(false)
     setSel(byKey.get(k) || r)
   }
 
@@ -501,11 +503,11 @@ export default function Process({ src }) {
           )}
 
           {/* Detail panel */}
-          <Card title="Process Details">
+          <Card title="Process Details" style={{ minWidth: 0, overflow: 'hidden' }}>
             {sel ? (
-              <div style={{ fontSize: '0.9em', lineHeight: 1.7 }}>
-                <p style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '0 0 10px' }}>
-                  <b style={{ fontSize: 14, color: 'var(--fg)' }}>{sel._rawName || sel.name}</b>
+              <div style={{ fontSize: '0.9em', lineHeight: 1.7, minWidth: 0 }}>
+                <p style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '0 0 10px', minWidth: 0 }}>
+                  <b style={{ fontSize: 14, color: 'var(--fg)', overflowWrap: 'anywhere', wordBreak: 'break-word', maxWidth: '100%' }}>{sel._rawName || sel.name}</b>
                   <FlagBadge v={sel.flag} />
                   <PlatformBadge v={sel.source} />
                 </p>
@@ -534,26 +536,53 @@ export default function Process({ src }) {
                 </p>
 
                 <div style={{ marginTop: 10 }}>
-                  <Btn
-                    variant="danger"
-                    loading={killing}
-                    onClick={async () => {
-                      setKilling(true)
-                      try {
-                        await api(`/api/process/${sel.pid}/kill`, 'POST')
-                        setMsg(`Terminated ${sel._rawName || sel.name} (PID ${sel.pid})`)
-                        setSel(null)
-                        await run(true)
-                      } catch (ex) {
-                        setMsg(ex.message || 'Kill failed')
-                      } finally {
-                        setKilling(false)
-                      }
-                    }}
-                    style={{ width: '100%', justifyContent: 'center' }}
-                  >
-                    Terminate Process (PID {sel.pid})
-                  </Btn>
+                  {!confirmKill ? (
+                    <Btn
+                      variant="danger"
+                      loading={killing}
+                      onClick={() => setConfirmKill(true)}
+                      style={{ width: '100%', justifyContent: 'center' }}
+                    >
+                      Terminate Process (PID {sel.pid})
+                    </Btn>
+                  ) : (
+                    <div style={{ padding: 10, borderRadius: 8, border: '1px solid var(--r)', background: 'rgba(229, 72, 77, 0.08)' }}>
+                      <div style={{ fontSize: 11.5, marginBottom: 8, color: 'var(--fg)', overflowWrap: 'anywhere' }}>
+                        Terminate only <b>{sel._rawName || sel.name}</b> (PID <b>{sel.pid}</b>)?
+                        {all.filter(c => c.ppid === sel.pid).length > 0 && (
+                          <div style={{ color: 'var(--a)', marginTop: 4 }}>
+                            Warning: this process has {all.filter(c => c.ppid === sel.pid).length} child process(es) that may also exit if their parent closes.
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <Btn
+                          variant="danger"
+                          loading={killing}
+                          onClick={async () => {
+                            setKilling(true)
+                            try {
+                              await api(`/api/process/${sel.pid}/kill`, 'POST')
+                              setMsg(`Terminated ${sel._rawName || sel.name} (PID ${sel.pid})`)
+                              setSel(null)
+                              setConfirmKill(false)
+                              await run(true)
+                            } catch (ex) {
+                              setMsg(ex.message || 'Kill failed')
+                            } finally {
+                              setKilling(false)
+                            }
+                          }}
+                          style={{ flex: 1, justifyContent: 'center' }}
+                        >
+                          Confirm Kill
+                        </Btn>
+                        <Btn onClick={() => setConfirmKill(false)} disabled={killing}>
+                          Cancel
+                        </Btn>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {chain(sel).length > 0 && (

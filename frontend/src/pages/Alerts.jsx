@@ -13,11 +13,18 @@ const getMitreUrl = ref => {
   return `https://attack.mitre.org/wiki/Special:Search?search=${encodeURIComponent(ref)}`
 }
 
+const extractPid = a => {
+  const m = String(a?.message || '').match(/\bpid\s+(\d+)\b/i) || String(a?.evidence || '').match(/"pid"\s*:\s*(\d+)/i)
+  return m ? Number(m[1]) : null
+}
+
 export default function Alerts({ bump }) {
   const [al, setAl] = useState([])
   const [f, setF] = useState('')
   const [sel, setSel] = useState(null)
   const [err, setErr] = useState('')
+  const [killing, setKilling] = useState(false)
+  const [killMsg, setKillMsg] = useState('')
 
   const load = useCallback(
     () =>
@@ -72,7 +79,7 @@ export default function Alerts({ bump }) {
                 marginBottom: 4,
                 cursor: 'pointer'
               }}
-              onClick={() => setSel(a)}
+              onClick={() => { setSel(a); setKillMsg('') }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span className="dim" style={{ fontSize: 11 }}>
@@ -143,6 +150,37 @@ export default function Alerts({ bump }) {
               >
                 {sel.evidence}
               </pre>
+              {(() => {
+                const pid = extractPid(sel)
+                if (!pid || pid <= 4) return null
+                return (
+                  <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <Btn
+                      variant="danger"
+                      loading={killing}
+                      onClick={async () => {
+                        setKilling(true)
+                        setKillMsg('')
+                        try {
+                          await api(`/api/process/${pid}/kill`, 'POST')
+                          if (!sel.acknowledged) await api(`/api/alerts/${sel.id}/ack`, 'POST')
+                          setKillMsg(`Terminated PID ${pid} & acknowledged alert`)
+                          load()
+                          bump?.()
+                        } catch (ex) {
+                          setKillMsg(ex.message || `Failed to terminate PID ${pid}`)
+                        } finally {
+                          setKilling(false)
+                        }
+                      }}
+                      style={{ width: '100%', justifyContent: 'center' }}
+                    >
+                      Terminate Process (PID {pid})
+                    </Btn>
+                    {killMsg && <span className="dim" style={{ fontSize: 11 }}>{killMsg}</span>}
+                  </div>
+                )
+              })()}
             </div>
           ) : (
             <span className="dim">Click an alert to view MITRE mapping and evidence.</span>

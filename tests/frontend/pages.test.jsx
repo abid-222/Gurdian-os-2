@@ -73,12 +73,12 @@ test('settings: theme switcher and watchlist management', async () => {
   await seen('/etc/passwd')
 })
 
-test('about: lead member 222, 4 open slots, and defense highlights', async () => {
+test('about: lead member 222, 5 team members, and defense highlights', async () => {
   render(<About />)
   await seen('Md. Abid Hossain')
   await seen('DIU-241-15-222')
-  await seen('Open Slot #2')
-  await seen('Open Slot #5')
+  await seen('Abir')
+  await seen('Alfi')
   await seen('Key Viva / Examiner Defense Highlights')
 })
 

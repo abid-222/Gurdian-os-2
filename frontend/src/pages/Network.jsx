@@ -33,6 +33,8 @@ export default function Network({ src }) {
 
   const save = async () => {
     setBusy(true)
+    setErr('')
+    setMsg('')
     try {
       const r = await saveBaseline('network', src)
       setMsg(`Baseline saved (${r.reduce((a, x) => a + (x.saved || 0), 0)} ports)`)
