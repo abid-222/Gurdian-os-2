@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Md. Abid Hossain — Lead Developer (AI, Backend Core & Risk Engine)
+## 1. Md. Abid Hossain (`DIU-241-15-222`) — Lead Developer (AI, Backend Core & Risk Engine)
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/main.py` — FastAPI server, সব REST/WebSocket রাউট, token security, process kill, network kill-port, integrity restore, persistence remove, USB trust, deadlock integration।
@@ -26,7 +26,7 @@
 
 ---
 
-## 2. Abir — 2nd Lead Developer (Frontend Architecture, UI/UX & Process Tree)
+## 2. Abir (`DIU-241-15-004`) — 2nd Lead Developer (Frontend Architecture, UI/UX & Process Tree)
 
 ### Owned Code Files (Serial-wise)
 1. `frontend/src/App.jsx` — Main application shell, sidebar navigation, keyboard shortcuts (`g p`, `0/d` ইত্যাদি), topbar score & toast notifications।
@@ -48,7 +48,7 @@
 
 ---
 
-## 3. Richi — Network, Authentication & USB Security
+## 3. Richi (`DIU-241-15-176`) — Network, Authentication & USB Security
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/auth_guard.py` — PBKDF2-SHA256 password hashing, optional first-run Open/Protected mode, session token validation।
@@ -67,7 +67,7 @@
 
 ---
 
-## 4. Sohom — Deadlock Lab & Attack Simulation
+## 4. Sohom (`DIU-241-15-097`) — Deadlock Lab & Attack Simulation
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/deadlock.py` — Wait-For Graph (DFS cycle detection), **Banker's Safety Algorithm**, OS deadlock action runner।
@@ -88,7 +88,7 @@
 
 ---
 
-## 5. Alfi — OS Collectors, File Integrity, Terminal, Reports & QA
+## 5. Alfi (`DIU-241-15-206`) — OS Collectors, File Integrity, Terminal, Reports & QA
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/terminal.py` — Sandboxed WebSocket terminal, strict command allowlist, dangerous command blocker (`data/commands.log`)।
