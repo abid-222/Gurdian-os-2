@@ -1,28 +1,29 @@
 /* OWNER: Abir (2nd Lead - Frontend / UI / 3D)
-   PURPOSE: About / 5-member team page with portraits and roles
+   PURPOSE: About / 5-member team page with clear portraits, Lead Developer on top, and balanced grid
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
 import { Users } from 'lucide-react'
 import { Badge, Card } from '../components/ui'
 
-const TEAM = [
-  {
-    name: 'Md. Abid Hossain',
-    id: 'DIU-241-15-222',
-    initials: 'AH',
-    photo: '/team/abid.jpg',
-    role: 'Team Lead & Full-Stack Systems Architect',
-    lead: true,
-    modules: ['FastAPI Engine', 'Risk Engine (19 Rules)', 'AI Insights', 'SQLite WAL'],
-    contribution: 'Architected the core FastAPI backend, behavioral risk engine, explainable EWMA + Z-score AI layer, and SQLite WAL storage.'
-  },
+const LEAD = {
+  name: 'Md. Abid Hossain',
+  id: 'DIU-241-15-222',
+  initials: 'AH',
+  photo: '/team/abid.jpg',
+  pos: 'center 20%',
+  role: 'Lead Developer & Full-Stack Systems Architect',
+  modules: ['FastAPI Engine', 'Risk Engine (19 Rules)', 'AI Insights', 'SQLite WAL'],
+  contribution: 'Architected the core FastAPI backend, behavioral risk engine, explainable EWMA + Z-score AI layer, and SQLite WAL storage.'
+}
+
+const MEMBERS = [
   {
     name: 'Abir',
     id: 'DIU-241-15-004',
     initials: 'AB',
     photo: '/team/abir.jpg',
-    role: '2nd Lead — Frontend Experience & Process Tree',
-    lead: false,
+    pos: 'center 24%',
+    role: 'Frontend Experience & Process Tree',
     modules: ['Design System', 'Process Tree', 'Alerts UI', 'Overview'],
     contribution: 'Built the responsive dashboard shell, process tree visualization, alert evidence drawer, and shared UI component system.'
   },
@@ -31,8 +32,8 @@ const TEAM = [
     id: 'DIU-241-15-176',
     initials: 'RI',
     photo: '/team/richi.jpg',
+    pos: 'center 38%',
     role: 'Network & Authentication Security',
-    lead: false,
     modules: ['Auth Guard', 'Network Radar', 'Auth Logs', 'USB Monitor'],
     contribution: 'Implemented network port baseline comparison, login auditing, USB device tracking, and PBKDF2 authentication.'
   },
@@ -41,8 +42,8 @@ const TEAM = [
     id: 'DIU-241-15-097',
     initials: 'SO',
     photo: '/team/sohom.jpg',
+    pos: 'center 18%',
     role: 'Deadlock Lab & Attack Simulation',
-    lead: false,
     modules: ['Deadlock Lab', 'Banker Algorithm', 'WFG Cycle', 'Demo Lab'],
     contribution: 'Developed the interactive Deadlock Lab (WFG, Banker safety, 3D visualizer) and controlled attack simulation scenarios.'
   },
@@ -51,14 +52,14 @@ const TEAM = [
     id: 'DIU-241-15-206',
     initials: 'AL',
     photo: '/team/alfi.jpg',
+    pos: 'center 14%',
     role: 'OS Monitoring, Reports & QA',
-    lead: false,
     modules: ['Safe Terminal', 'File Vault', 'Reports Export', 'QA Suite'],
     contribution: 'Engineered the sandboxed WebSocket terminal, SHA-256 file integrity vault, JSON/HTML reporting, and contract tests.'
   }
 ]
 
-function MemberAvatar({ m }) {
+function MemberPhoto({ m, style }) {
   const [imgErr, setImgErr] = useState(false)
   if (!imgErr && m.photo) {
     return (
@@ -67,15 +68,11 @@ function MemberAvatar({ m }) {
         alt={m.name}
         onError={() => setImgErr(true)}
         style={{
-          width: 92,
-          height: 92,
-          borderRadius: 14,
           objectFit: 'cover',
-          objectPosition: 'center top',
-          flexShrink: 0,
-          border: `2px solid ${m.lead ? 'var(--c)' : 'rgba(56, 189, 248, 0.35)'}`,
-          boxShadow: m.lead ? '0 0 18px rgba(56, 189, 248, 0.25)' : '0 4px 12px rgba(0, 0, 0, 0.35)',
+          objectPosition: m.pos || 'center top',
+          display: 'block',
           background: 'var(--bg)',
+          ...style,
         }}
       />
     )
@@ -83,20 +80,14 @@ function MemberAvatar({ m }) {
   return (
     <div
       style={{
-        width: 92,
-        height: 92,
-        borderRadius: 14,
-        background: m.lead
-          ? 'linear-gradient(135deg, rgba(99,102,241,0.3) 0%, rgba(56,189,248,0.3) 100%)'
-          : 'rgba(255,255,255,0.06)',
-        border: `2px solid ${m.lead ? 'rgba(99,102,241,0.5)' : 'var(--line)'}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: m.lead ? 'var(--c)' : 'var(--fg)',
-        fontSize: 22,
+        background: 'rgba(255,255,255,0.05)',
+        color: 'var(--fg)',
+        fontSize: 28,
         fontWeight: 800,
-        flexShrink: 0,
+        ...style,
       }}
     >
       {m.initials}
@@ -106,8 +97,8 @@ function MemberAvatar({ m }) {
 
 export default function About() {
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <h3 style={{ margin: 0, color: 'var(--fg)', fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Users size={18} color="var(--c)" />
           <span>Team Members &amp; Roles</span>
@@ -117,33 +108,72 @@ export default function About() {
         </span>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))' }}>
-        {TEAM.map(m => (
-          <Card key={`${m.id}-${m.initials}`} style={{ padding: 18, marginBottom: 0 }}>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-              <MemberAvatar m={m} />
+      {/* ── Featured Lead Developer Card on Top ── */}
+      <Card style={{ padding: 20, marginBottom: 0, borderColor: 'rgba(56, 189, 248, 0.35)' }}>
+        <div style={{ display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
+          <MemberPhoto
+            m={LEAD}
+            style={{
+              width: 200,
+              height: 220,
+              borderRadius: 14,
+              flexShrink: 0,
+              border: '2px solid rgba(56, 189, 248, 0.5)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+            }}
+          />
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                  <h4 style={{ margin: 0, color: 'var(--fg)', fontSize: 15.5, fontWeight: 700, border: 'none', padding: 0 }}>
-                    {m.name}
-                  </h4>
-                  <Badge v={m.id} tone={m.lead ? 'p' : 'c'} />
-                </div>
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+              <h4 style={{ margin: 0, color: 'var(--fg)', fontSize: 20, fontWeight: 700, border: 'none', padding: 0 }}>
+                {LEAD.name}
+              </h4>
+              <Badge v={LEAD.id} tone="p" />
+              <Badge v="LEAD DEVELOPER" tone="c" />
+            </div>
 
-                <div style={{ fontWeight: 600, color: m.lead ? 'var(--c)' : 'var(--g)', fontSize: 12, marginBottom: 8 }}>
-                  {m.role}
-                </div>
+            <div style={{ fontWeight: 600, color: 'var(--c)', fontSize: 13.5, marginBottom: 10 }}>
+              {LEAD.role}
+            </div>
 
-                <p className="dim" style={{ fontSize: 12, margin: '0 0 10px', lineHeight: 1.5 }}>
-                  {m.contribution}
-                </p>
+            <p className="dim" style={{ fontSize: 13, margin: '0 0 14px', lineHeight: 1.6, maxWidth: 680 }}>
+              {LEAD.contribution}
+            </p>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {m.modules.map(mod => (
-                    <Badge key={mod} v={mod} tone="c" />
-                  ))}
-                </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {LEAD.modules.map(mod => (
+                <Badge key={mod} v={mod} tone="c" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* ── 4-Member Balanced Grid Below ── */}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+        {MEMBERS.map(m => (
+          <Card key={m.id} style={{ padding: 0, marginBottom: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ position: 'relative', width: '100%', height: 240, borderBottom: '1px solid var(--line)' }}>
+              <MemberPhoto m={m} style={{ width: '100%', height: '100%' }} />
+              <div style={{ position: 'absolute', top: 10, right: 10 }}>
+                <Badge v={m.id} tone="c" />
+              </div>
+            </div>
+
+            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', flex: 1 }}>
+              <h4 style={{ margin: '0 0 4px', color: 'var(--fg)', fontSize: 16, fontWeight: 700, border: 'none', padding: 0 }}>
+                {m.name}
+              </h4>
+              <div style={{ fontWeight: 600, color: 'var(--g)', fontSize: 12, marginBottom: 8 }}>
+                {m.role}
+              </div>
+              <p className="dim" style={{ fontSize: 12, margin: '0 0 12px', lineHeight: 1.5, flex: 1 }}>
+                {m.contribution}
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {m.modules.map(mod => (
+                  <Badge key={mod} v={mod} tone="c" />
+                ))}
               </div>
             </div>
           </Card>
