@@ -242,6 +242,63 @@ def block_ip(d: dict):
     CACHE.clear()
     return {"ok": True, "ip": ip}
 
+@api.post("/api/persistence/remove")
+def remove_persistence(d: dict, source: str = "windows"):
+    import subprocess
+    loc = str(d.get("location", "")).strip()
+    if not loc: raise HTTPException(400, "location is required")
+    if os.name == "nt" and ("HKCU\\" in loc or "GuardianDemo" in loc):
+        val_name = loc.split("\\")[-1].split("/")[-1]
+        if "GuardianDemo" in loc:
+            val_name = "GuardianDemo"
+        if not re.fullmatch(r"[\w .@-]{1,100}", val_name):
+            raise HTTPException(400, "invalid registry value name")
+        subprocess.run(["reg.exe", "delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", val_name, "/f"], capture_output=True, text=True, timeout=10, shell=False)
+    with database.db() as c:
+        c.execute("UPDATE alerts SET acknowledged=1 WHERE module='persistence' AND acknowledged=0")
+    database.add_events([(int(time.time()), "persistence", source, "persistence_removed", f"Removed/quarantined startup entry: {loc}")])
+    database.record_score()
+    CACHE.clear()
+    return {"ok": True, "removed": loc}
+
+@api.post("/api/usb/simulate")
+def simulate_usb(source: str = "windows"):
+    now = int(time.time())
+    dev = {
+        "source": source,
+        "name": "SanDisk Cruzer Blade (Unauthorized)",
+        "vendor_id": "0781",
+        "product_id": "5567",
+        "serial": "DEMO_USB_9921",
+        "first_seen": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
+        "status": "NEW",
+    }
+    database.save_alerts("usb", source, [{
+        "rule": "new_usb",
+        "severity": "MEDIUM",
+        "message": f"Unauthorized USB device connected: {dev['name']} (VID:{dev['vendor_id']} PID:{dev['product_id']})",
+        "evidence": f'{{"name": "{dev["name"]}", "vendor_id": "{dev["vendor_id"]}", "product_id": "{dev["product_id"]}", "serial": "{dev["serial"]}"}}',
+        "points": 15,
+        "reference": "T1091 · Replication Through Removable Media",
+    }], now)
+    CACHE.clear()
+    return {"ok": True, "device": dev}
+
+@api.post("/api/usb/trust")
+def trust_usb(d: dict, source: str = "windows"):
+    name = str(d.get("name", "USB Device")).strip()
+    vid = str(d.get("vendor_id", "")).strip()
+    pid = str(d.get("product_id", "")).strip()
+    serial = str(d.get("serial", "")).strip()
+    key = f"{vid}:{pid}:{serial}" if (vid or pid or serial) else name
+    with database.db() as c:
+        c.execute("INSERT OR REPLACE INTO baselines VALUES(?,?,?,?)", ("usb", source, key, name))
+        c.execute("UPDATE alerts SET acknowledged=1 WHERE module='usb' AND acknowledged=0")
+    database.add_events([(int(time.time()), "usb", source, "usb_trusted", f"Whitelisted USB device: {name} ({key})")])
+    database.record_score()
+    CACHE.clear()
+    return {"ok": True, "trusted": name}
+
 @api.post("/api/deadlock/action/{action}")
 def deadlock_action(action: str, source: str = "linux"):
     import json

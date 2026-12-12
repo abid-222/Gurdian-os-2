@@ -2,23 +2,30 @@
    PURPOSE: USB Devices page
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
-import { Search, History, Save, Info, Usb as UsbIcon } from 'lucide-react'
+import { Search, History, Save, Info, Usb as UsbIcon, Zap, ShieldCheck } from 'lucide-react'
 import { api, saveBaseline } from '../api'
 import { useScan } from '../hooks/useScan'
 import { Badge, Btn, Card, ErrorBox, Table } from '../components/ui'
 
-export default function Usb({ src }) {
+export default function Usb({ src, bump }) {
   const { data, loading, error, run } = useScan('usb', src)
   const [hist, setHist] = useState(null)
+  const [simDevs, setSimDevs] = useState([])
+  const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
   const guard = f => async () => {
+    setErr('')
+    setMsg('')
     try {
       await f()
     } catch (e) {
       setErr(e.message)
     }
   }
+
+  const allRows = [...simDevs, ...(data?.rows || [])]
+  const newDevs = allRows.filter(d => d.status === 'NEW')
 
   return (
     <div>
@@ -45,8 +52,20 @@ export default function Usb({ src }) {
 
       {/* ── Toolbar ── */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
-        <Btn onClick={run} loading={loading}>
+        <Btn onClick={() => run(true)} loading={loading}>
           <Search size={14} /> Scan USB
+        </Btn>
+        <Btn
+          variant="danger"
+          onClick={guard(async () => {
+            const s = src === 'linux' ? 'linux' : 'windows'
+            const res = await api(`/api/usb/simulate?source=${s}`, 'POST')
+            if (res.device) setSimDevs([res.device])
+            setMsg(`Simulated unauthorized USB: ${res.device?.name}`)
+            bump?.()
+          })}
+        >
+          <Zap size={14} /> Simulate Unauthorized USB
         </Btn>
         <Btn
           onClick={guard(async () =>
@@ -76,6 +95,48 @@ export default function Usb({ src }) {
 
       <ErrorBox error={error || err} errors={data?.errors} />
 
+      {msg && (
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--g)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <ShieldCheck size={14} /> {msg}
+        </div>
+      )}
+
+      {newDevs.map((d, idx) => (
+        <div
+          key={idx}
+          className="card"
+          style={{
+            marginBottom: 12,
+            borderLeft: '4px solid var(--a)',
+            background: 'rgba(251, 191, 36, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div>
+            <Badge v="NEW USB" tone="a" /> <b style={{ fontSize: 12.5 }}>{d.name}</b>{' '}
+            <span className="dim mono" style={{ fontSize: 11 }}>VID:{d.vendor_id} PID:{d.product_id}</span>
+          </div>
+          <Btn
+            variant="primary"
+            className="btn-sm"
+            onClick={guard(async () => {
+              const s = d.source || (src === 'linux' ? 'linux' : 'windows')
+              await api(`/api/usb/trust?source=${s}`, 'POST', d)
+              setSimDevs(prev => prev.filter(x => x.serial !== d.serial))
+              await run(true)
+              bump?.()
+              setMsg(`Trusted & whitelisted USB device: ${d.name}`)
+            })}
+          >
+            Trust Device (Whitelist)
+          </Btn>
+        </div>
+      ))}
+
       {data?.alerts.map((a, i) => (
         <div key={i} style={{ marginBottom: 6 }}>
           <Badge v={a.severity} /> {a.message}
@@ -104,7 +165,7 @@ export default function Usb({ src }) {
 
       {/* ── Active USB Devices Table ── */}
       <Table
-        rows={data?.rows}
+        rows={allRows}
         cols={['source', 'name', 'vendor_id', 'product_id', 'serial', 'first_seen', 'status']}
       />
 

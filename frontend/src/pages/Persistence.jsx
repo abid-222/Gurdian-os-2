@@ -2,14 +2,16 @@
    PURPOSE: Persistence page
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
-import { Search, Save, Filter, Database } from 'lucide-react'
-import { saveBaseline } from '../api'
+import { Search, Save, Filter, Database, Zap, Trash2, CheckCircle2 } from 'lucide-react'
+import { api, saveBaseline } from '../api'
 import { useScan } from '../hooks/useScan'
 import { Badge, Btn, Card, ErrorBox } from '../components/ui'
 
-export default function Persistence({ src }) {
+export default function Persistence({ src, bump }) {
   const { data, loading, error, run } = useScan('persistence', src)
   const [onlyNew, setOnlyNew] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
   const rows = (data?.rows || []).filter(r => !onlyNew || r.status === 'NEW')
@@ -52,8 +54,30 @@ export default function Persistence({ src }) {
 
       {/* ── Toolbar ── */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
-        <Btn onClick={run} loading={loading}>
+        <Btn onClick={() => run(true)} loading={loading}>
           <Search size={14} /> Hunt Persistence
+        </Btn>
+        <Btn
+          variant="danger"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true)
+            setErr('')
+            setMsg('')
+            try {
+              const s = src === 'linux' ? 'linux' : 'windows'
+              await api(`/api/demo/${s === 'linux' ? 'port' : 'startup'}?source=${s}`, 'POST')
+              await run(true)
+              bump?.()
+              setMsg('Simulated startup persistence entry (GuardianDemo)')
+            } catch (e) {
+              setErr(e.message || 'Simulation failed')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          <Zap size={14} /> Simulate Startup Persistence
         </Btn>
         <Btn onClick={save}>
           <Save size={14} /> Save Baseline
@@ -65,6 +89,12 @@ export default function Persistence({ src }) {
           {rows.length} autostart / hook entries detected
         </span>
       </div>
+
+      {msg && (
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--g)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <CheckCircle2 size={14} /> {msg}
+        </div>
+      )}
 
       <ErrorBox error={error || err} errors={data?.errors} />
 
@@ -86,12 +116,32 @@ export default function Persistence({ src }) {
                   borderBottom: i < l.length - 1 ? '1px solid var(--line-light)' : 'none'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
                   <Badge v={r.source} />
                   {r.status === 'NEW' && <Badge v="NEW" />}
-                  <span style={{ fontWeight: 600, wordBreak: 'break-all', fontSize: 12 }}>
+                  <span style={{ fontWeight: 600, wordBreak: 'break-all', fontSize: 12, flex: 1 }}>
                     {r.location}
                   </span>
+                  {(r.status === 'NEW' || String(r.location).includes('GuardianDemo')) && (
+                    <Btn
+                      variant="danger"
+                      className="btn-sm"
+                      onClick={async () => {
+                        setErr('')
+                        setMsg('')
+                        try {
+                          await api(`/api/persistence/remove?source=${r.source || 'windows'}`, 'POST', { location: r.location })
+                          await run(true)
+                          bump?.()
+                          setMsg(`Removed startup entry: ${r.location}`)
+                        } catch (e) {
+                          setErr(e.message || 'Removal failed')
+                        }
+                      }}
+                    >
+                      <Trash2 size={12} /> Remove / Quarantine
+                    </Btn>
+                  )}
                 </div>
                 <div className="dim" style={{ fontSize: 11 }}>
                   first seen {r.first_seen || '-'}

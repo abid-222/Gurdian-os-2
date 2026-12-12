@@ -12,7 +12,8 @@ import {
   Save,
   Download,
   Radio,
-  Clock
+  Clock,
+  Zap
 } from 'lucide-react'
 import { saveBaseline, toCsv, api } from '../api'
 import { useScan } from '../hooks/useScan'
@@ -332,6 +333,23 @@ export default function Process({ src }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14, alignItems: 'center' }}>
         <Btn onClick={() => { run(true); setLastScanAt(new Date().toLocaleTimeString()) }} loading={loading}>
           Scan Processes
+        </Btn>
+        <Btn
+          variant="danger"
+          onClick={async () => {
+            setMsg('')
+            try {
+              const s = src === 'linux' ? 'linux' : 'windows'
+              await api(`/api/demo/temp?source=${s}`, 'POST')
+              await new Promise(r => setTimeout(r, 600))
+              await run(true)
+              setMsg('Simulated suspicious temp process (tmp_exec) — select it to Confirm Kill')
+            } catch (ex) {
+              setMsg(ex.message || 'Simulation failed')
+            }
+          }}
+        >
+          <Zap size={13} /> Simulate Suspicious Process
         </Btn>
 
         {/* Tree View Toggle button (strictly preserves Vitest contract: 'Tree View') */}
