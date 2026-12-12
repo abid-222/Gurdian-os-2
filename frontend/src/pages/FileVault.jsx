@@ -2,17 +2,18 @@
    PURPOSE: File Integrity page
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
-import { FileCheck2, Save, Hash, Download, Plus, ArrowRight, ShieldAlert, CheckCircle2 } from 'lucide-react'
+import { FileCheck2, Save, Hash, Download, Plus, ArrowRight, ShieldAlert, CheckCircle2, Zap } from 'lucide-react'
 import { api, saveBaseline, toCsv } from '../api'
 import { useScan } from '../hooks/useScan'
 import { Badge, Btn, Card, ErrorBox, Table } from '../components/ui'
 
-export default function FileVault({ src }) {
+export default function FileVault({ src, bump }) {
   const { data, loading, error, run } = useScan('integrity', src)
   const [full, setFull] = useState(false)
   const [path, setPath] = useState('')
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const [simBusy, setSimBusy] = useState(false)
 
   const h = x => (x ? (full ? x : x.slice(0, 12) + '…') : '-')
   const rawRows = data?.rows || []
@@ -86,7 +87,36 @@ export default function FileVault({ src }) {
 
       {/* Toolbar */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Btn onClick={run} loading={loading}><FileCheck2 size={14} /> Verify Files</Btn>
+        <Btn onClick={() => run(true)} loading={loading}><FileCheck2 size={14} /> Verify Files</Btn>
+        <Btn
+          variant="danger"
+          loading={simBusy}
+          onClick={async () => {
+            setSimBusy(true)
+            setErr('')
+            setMsg('')
+            try {
+              const s = src === 'linux' ? 'linux' : 'windows'
+              const hasDemo = rawRows.some(r => String(r.path).includes('guardian_demo_watched') || String(r.path).includes('watched.txt'))
+              if (!hasDemo) {
+                await api(`/api/demo/file?source=${s}`, 'POST')
+                await saveBaseline('integrity', src)
+              } else if (!rawRows.some(r => (String(r.path).includes('guardian_demo_watched') || String(r.path).includes('watched.txt')) && r.baseline_sha256)) {
+                await saveBaseline('integrity', src)
+              }
+              await api(`/api/demo/file?source=${s}`, 'POST')
+              await run(true)
+              bump?.()
+              setMsg('Simulated file tampering — SHA-256 mismatch triggered')
+            } catch (e) {
+              setErr(e.message || 'Tamper simulation failed')
+            } finally {
+              setSimBusy(false)
+            }
+          }}
+        >
+          <Zap size={14} /> Simulate Tampering
+        </Btn>
         <Btn on={full} onClick={() => setFull(!full)}><Hash size={14} /> Show Hash</Btn>
         <Btn onClick={() => toCsv(data?.rows, 'files.csv')} disabled={!data?.rows?.length}><Download size={14} /> Export</Btn>
         {msg && (

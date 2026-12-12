@@ -3,7 +3,8 @@
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Search, ShieldAlert, Users, ListFilter, Clock } from 'lucide-react'
+import { Search, ShieldAlert, Users, ListFilter, Clock, Zap, ShieldCheck } from 'lucide-react'
+import { api } from '../api'
 import { useScan } from '../hooks/useScan'
 import { Badge, Btn, Card, ErrorBox, Table } from '../components/ui'
 
@@ -34,17 +35,59 @@ const top = (rows, k) =>
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
 
-export default function Auth({ src }) {
+export default function Auth({ src, bump }) {
   const { data, loading, error, limited, run } = useScan('auth', src)
   const [r, setR] = useState('24h')
   const [view, setView] = useState('events')
+  const [simRows, setSimRows] = useState([])
+  const [simAt, setSimAt] = useState(0)
+  const [blockedIps, setBlockedIps] = useState([])
+  const [simBusy, setSimBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
 
   const span = RANGE[r][0]
-  const now = data ? new Date(data.started_at).getTime() : 0
-  const rows = (data?.rows || []).filter(x => x.method === 'session' || (x.ts && now - new Date(x.ts).getTime() < span))
+  const now = data ? new Date(data.started_at).getTime() : simAt
+  const baseRows = (data?.rows || []).filter(x => x.method === 'session' || (x.ts && now - new Date(x.ts).getTime() < span))
+  const rows = [...simRows, ...baseRows]
   const failed = rows.filter(x => x.result === 'FAILED')
   const sessions = rows.filter(x => x.method === 'session')
   const byIp = top(failed, 'source_ip').map(([ip, n]) => ({ source_ip: ip, failed: String(n) }))
+
+  const simulateBrute = async () => {
+    setSimBusy(true)
+    setErr('')
+    setMsg('')
+    try {
+      const s = src === 'linux' ? 'linux' : 'windows'
+      const res = await api(`/api/auth/simulate-bruteforce?source=${s}`, 'POST')
+      setSimRows(res.rows || [])
+      setSimAt(Date.now())
+      setBlockedIps(prev => prev.filter(x => x !== res.ip))
+      setMsg(`Simulated 6 failed logins from ${res.ip}`)
+      bump?.()
+    } catch (e) {
+      setErr(e.message || 'Simulation failed')
+    } finally {
+      setSimBusy(false)
+    }
+  }
+
+  const blockAttacker = async ip => {
+    setSimBusy(true)
+    setErr('')
+    try {
+      await api('/api/auth/block-ip', 'POST', { ip })
+      setBlockedIps(prev => (prev.includes(ip) ? prev : [...prev, ip]))
+      setSimRows(prev => prev.filter(x => x.source_ip !== ip))
+      setMsg(`Blocked IP ${ip} & acknowledged brute-force alert`)
+      bump?.()
+    } catch (e) {
+      setErr(e.message || 'Block failed')
+    } finally {
+      setSimBusy(false)
+    }
+  }
 
   return (
     <div>
@@ -74,6 +117,9 @@ export default function Auth({ src }) {
         <Btn onClick={run} loading={loading}>
           <Search size={14} /> Check Logins
         </Btn>
+        <Btn variant="danger" onClick={simulateBrute} loading={simBusy}>
+          <Zap size={14} /> Simulate Brute-Force
+        </Btn>
         <Btn on={view === 'ip'} onClick={() => setView('ip')}>
           <ShieldAlert size={14} /> Failed Logins by IP
         </Btn>
@@ -102,7 +148,44 @@ export default function Auth({ src }) {
         </div>
       )}
 
-      <ErrorBox error={error} errors={data?.errors} />
+      <ErrorBox error={error || err} errors={data?.errors} />
+
+      {msg && (
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--g)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <ShieldCheck size={14} /> {msg}
+        </div>
+      )}
+
+      {byIp.filter(x => Number(x.failed) >= 5 && !blockedIps.includes(x.source_ip)).map(x => (
+        <div
+          key={x.source_ip}
+          className="card"
+          style={{
+            marginBottom: 12,
+            borderLeft: '4px solid var(--r)',
+            background: 'rgba(229, 72, 77, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div>
+            <Badge v="HIGH" /> <b style={{ fontSize: 12.5 }}>Brute-force detected from {x.source_ip}</b>{' '}
+            <span className="dim" style={{ fontSize: 11.5 }}>({x.failed} failed attempts)</span>
+          </div>
+          <Btn variant="danger" className="btn-sm" loading={simBusy} onClick={() => blockAttacker(x.source_ip)}>
+            Block IP {x.source_ip}
+          </Btn>
+        </div>
+      ))}
+
+      {blockedIps.length > 0 && (
+        <div style={{ marginBottom: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {blockedIps.map(ip => <Badge key={ip} v={`BLOCKED: ${ip}`} tone="g" />)}
+        </div>
+      )}
 
       {data?.alerts.map((a, i) => (
         <div key={i} style={{ marginBottom: 6 }}>

@@ -206,6 +206,42 @@ def demo(action: str, source: str = "linux"):
     p = subprocess.run([BASH, str(ROOT / "bash/demo" / f"{source}-lab.sh"), action], capture_output=True, text=True, timeout=20, shell=False)
     CACHE.clear(); return {"ok": p.returncode == 0, "output": (p.stdout + p.stderr).strip()}
 
+@api.post("/api/auth/simulate-bruteforce")
+def simulate_bruteforce(source: str = "windows"):
+    ip = "203.0.113.45"
+    now = int(time.time())
+    evs = [(now - i * 5, "auth", source, "login_failed", f"admin from {ip} (ssh_bruteforce)") for i in range(6)]
+    database.add_events(evs)
+    database.save_alerts("auth", source, [{
+        "rule": "brute_force",
+        "severity": "HIGH",
+        "message": f"Brute-force attack detected: 6 failed logins from {ip}",
+        "evidence": f'{{"source_ip": "{ip}", "attempts": 6, "target": "admin"}}',
+        "points": 25,
+        "reference": "T1110 · Brute Force",
+    }], now)
+    CACHE.clear()
+    return {
+        "ok": True,
+        "ip": ip,
+        "rows": [
+            {"source": source, "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now - i * 5)), "username": "admin", "source_ip": ip, "method": "ssh", "result": "FAILED"}
+            for i in range(6)
+        ],
+    }
+
+@api.post("/api/auth/block-ip")
+def block_ip(d: dict):
+    ip = str(d.get("ip", "")).strip()
+    if not re.fullmatch(r"[\d.]{7,15}|[0-9a-fA-F:]{3,39}", ip):
+        raise HTTPException(400, "invalid IP address")
+    with database.db() as c:
+        c.execute("UPDATE alerts SET acknowledged=1 WHERE module='auth' AND acknowledged=0")
+    database.add_events([(int(time.time()), "auth", "windows" if os.name == "nt" else "linux", "ip_blocked", f"Blocked attacker IP {ip} via Guardian perimeter rule")])
+    database.record_score()
+    CACHE.clear()
+    return {"ok": True, "ip": ip}
+
 @api.post("/api/deadlock/action/{action}")
 def deadlock_action(action: str, source: str = "linux"):
     import json

@@ -2,7 +2,7 @@
    PURPOSE: Network page: sockets + radar
    VIVA: be ready to explain the input, the processing and the output of this file. */
 import { useState } from 'react'
-import { Search, Save, Activity, Radio, Download, ArrowRight, AlertTriangle } from 'lucide-react'
+import { Search, Save, Activity, Radio, Download, ArrowRight, AlertTriangle, Zap } from 'lucide-react'
 import { api, saveBaseline, toCsv } from '../api'
 import { useScan } from '../hooks/useScan'
 import Radar from '../components/Radar'
@@ -18,7 +18,7 @@ const perProcess = rows =>
     }, {})
   ).sort((a, b) => b.listening + b.established - a.listening - a.established)
 
-export default function Network({ src }) {
+export default function Network({ src, bump }) {
   const { data, loading, error, run } = useScan('network', src)
   const [radar, setRadar] = useState(true)
   const [conn, setConn] = useState(false)
@@ -74,7 +74,30 @@ export default function Network({ src }) {
 
       {/* Toolbar */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Btn onClick={run} loading={loading}><Search size={14} /> Scan Ports</Btn>
+        <Btn onClick={() => run(true)} loading={loading}><Search size={14} /> Scan Ports</Btn>
+        <Btn
+          variant="danger"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true)
+            setErr('')
+            setMsg('')
+            try {
+              const s = src === 'linux' ? 'linux' : 'windows'
+              await api(`/api/demo/port?source=${s}`, 'POST')
+              await new Promise(r => setTimeout(r, 700))
+              await run(true)
+              bump?.()
+              setMsg('Simulated rogue listening port')
+            } catch (e) {
+              setErr(e.message || 'Demo failed')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          <Zap size={14} /> Simulate Rogue Port
+        </Btn>
         <Btn on={conn} onClick={() => setConn(!conn)}><Activity size={14} /> Show Connections</Btn>
         <Btn on={radar} onClick={() => setRadar(!radar)}><Radio size={14} /> Radar {radar ? 'On' : 'Off'}</Btn>
         <Btn onClick={() => toCsv(all, 'network.csv')} disabled={!all.length}><Download size={14} /> Export CSV</Btn>
