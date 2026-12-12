@@ -167,7 +167,7 @@ export function Top({ rows = [] }) {
 }
 
 // ── Main page ────────────────────────────────────────────────────────────────
-export default function Process({ src }) {
+export default function Process({ src, bump }) {
   const { data, loading, error, limited, run } = useScan('process', src)
   const [msg, setMsg]           = useState('')
   const [tree, setTree]         = useState(false)
@@ -343,6 +343,7 @@ export default function Process({ src }) {
               await api(`/api/demo/temp?source=${s}`, 'POST')
               await new Promise(r => setTimeout(r, 600))
               await run(true)
+              bump?.()
               setMsg('Simulated suspicious temp process (tmp_exec) — select it to Confirm Kill')
             } catch (ex) {
               setMsg(ex.message || 'Simulation failed')
@@ -585,6 +586,7 @@ export default function Process({ src }) {
                               setSel(null)
                               setConfirmKill(false)
                               await run(true)
+                              bump?.()
                             } catch (ex) {
                               setMsg(ex.message || 'Kill failed')
                             } finally {
