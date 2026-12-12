@@ -10,8 +10,8 @@ const LEAD = {
   id: 'DIU-241-15-222',
   initials: 'AH',
   photo: '/team/abid.jpg',
-  pos: 'center 22%',
-  scale: 1.15,
+  pos: 'center 32%',
+  scale: 1.48,
   role: 'Lead Developer & Full-Stack Systems Architect',
   modules: ['FastAPI Engine', 'Risk Engine (19 Rules)', 'AI Insights', 'SQLite WAL'],
   highlights: [
