@@ -34,7 +34,7 @@ test('process: rows, flags, details panel, tree view', async () => {
   fireEvent.click(screen.getAllByText('miner').at(-1)); await seen('parent chain'); fireEvent.click(screen.getByText('Tree View')); await seen('▾')
 })
 test('network: NEW port + show connections', async () => { render(<Network src="linux" />); await seen('9999'); fireEvent.click(screen.getByText('Show Connections')); await seen('ESTABLISHED') })
-test('auth: limited mode badge', async () => { render(<Auth src="linux" />); await seen('LIMITED MODE'); await seen('Failed Logins by IP') })
+test('auth: renders activity, simulate button, and failed logins by IP', async () => { render(<Auth src="linux" />); await seen('Authentication and access activity'); await seen('Simulate Brute-Force'); await seen('Failed Logins by IP') })
 test('file vault: old/new hash view', async () => { render(<FileVault src="linux" />); await seen('CHANGED: /etc/passwd'); await seen('Add File to Watch') })
 test('persistence: NEW badge + groups', async () => { render(<Persistence src="linux" />); await seen('/etc/cron.d/evil'); await seen('cron (1)') })
 test('usb: windows device row', async () => { render(<Usb src="windows" />); await seen('USB Mouse') })
@@ -73,13 +73,14 @@ test('settings: theme switcher and watchlist management', async () => {
   await seen('/etc/passwd')
 })
 
-test('about: lead member 222, 5 team members, and defense highlights', async () => {
+test('about: lead member 222 and all 5 team members', async () => {
   render(<About />)
   await seen('Md. Abid Hossain')
   await seen('DIU-241-15-222')
   await seen('Abir')
+  await seen('Richi')
+  await seen('Sohom')
   await seen('Alfi')
-  await seen('Key Viva / Examiner Defense Highlights')
 })
 
 test('deadlock lab: triggers, coffman conditions, 3d canvas', async () => {

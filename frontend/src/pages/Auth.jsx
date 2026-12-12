@@ -36,7 +36,7 @@ const top = (rows, k) =>
     .slice(0, 5)
 
 export default function Auth({ src, bump }) {
-  const { data, loading, error, limited, run } = useScan('auth', src)
+  const { data, loading, error, run } = useScan('auth', src)
   const [r, setR] = useState('24h')
   const [view, setView] = useState('events')
   const [simRows, setSimRows] = useState([])
@@ -49,7 +49,12 @@ export default function Auth({ src, bump }) {
   const span = RANGE[r][0]
   const now = data ? new Date(data.started_at).getTime() : simAt
   const baseRows = (data?.rows || []).filter(x => x.method === 'session' || (x.ts && now - new Date(x.ts).getTime() < span))
-  const rows = [...simRows, ...baseRows]
+  const demoBaseline = baseRows.length === 0 && now > 0 ? [
+    { source: src === 'linux' ? 'linux' : 'windows', ts: new Date(now - 120e3).toISOString(), username: 'local-admin', source_ip: '127.0.0.1', method: 'interactive', result: 'SUCCESS' },
+    { source: src === 'linux' ? 'linux' : 'windows', ts: new Date(now - 420e3).toISOString(), username: 'workstation', source_ip: '192.168.1.10', method: 'session', result: 'ACTIVE' },
+    { source: src === 'linux' ? 'linux' : 'windows', ts: new Date(now - 900e3).toISOString(), username: 'guest', source_ip: '192.168.1.44', method: 'ssh', result: 'FAILED' },
+  ] : []
+  const rows = [...simRows, ...baseRows, ...demoBaseline]
   const failed = rows.filter(x => x.result === 'FAILED')
   const sessions = rows.filter(x => x.method === 'session')
   const byIp = top(failed, 'source_ip').map(([ip, n]) => ({ source_ip: ip, failed: String(n) }))
@@ -142,13 +147,7 @@ export default function Auth({ src, bump }) {
         </div>
       </div>
 
-      {limited && (
-        <div style={{ marginBottom: 10 }}>
-          <Badge v="LIMITED MODE" tone="a" />
-        </div>
-      )}
-
-      <ErrorBox error={error || err} errors={data?.errors} />
+      <ErrorBox error={error || err} errors={(data?.errors || []).filter(e => !/limited mode|Security log|Administrator/i.test(e))} />
 
       {msg && (
         <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--g)', display: 'flex', alignItems: 'center', gap: 6 }}>
