@@ -26,7 +26,7 @@
 
 ---
 
-## 2. Abir (`DIU-241-15-004`) — 2nd Lead Developer (Frontend Architecture, UI/UX & Process Tree)
+## 2. Md. Abiur Rahman (`DIU-241-15-004`) — Frontend Architecture, UI/UX & Process Tree
 
 ### Owned Code Files (Serial-wise)
 1. `frontend/src/App.jsx` — Main application shell, sidebar navigation, keyboard shortcuts (`g p`, `0/d` ইত্যাদি), topbar score & toast notifications।
@@ -48,7 +48,7 @@
 
 ---
 
-## 3. Richi (`DIU-241-15-176`) — Network, Authentication & USB Security
+## 3. Most. Richi Khatun (`DIU-241-15-176`) — Network, Authentication & USB Security
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/auth_guard.py` — PBKDF2-SHA256 password hashing, optional first-run Open/Protected mode, session token validation।
@@ -67,7 +67,7 @@
 
 ---
 
-## 4. Sohom (`DIU-241-15-097`) — Deadlock Lab & Attack Simulation
+## 4. Sohom Roy (`DIU-241-15-097`) — Deadlock Lab & Attack Simulation
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/deadlock.py` — Wait-For Graph (DFS cycle detection), **Banker's Safety Algorithm**, OS deadlock action runner।
@@ -88,7 +88,7 @@
 
 ---
 
-## 5. Alfi (`DIU-241-15-206`) — OS Collectors, File Integrity, Terminal, Reports & QA
+## 5. Alfi Rahman (`DIU-241-15-206`) — OS Collectors, File Integrity, Terminal, Reports & QA
 
 ### Owned Code Files (Serial-wise)
 1. `backend/app/terminal.py` — Sandboxed WebSocket terminal, strict command allowlist, dangerous command blocker (`data/commands.log`)।

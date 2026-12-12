@@ -77,10 +77,10 @@ test('about: lead member 222 and all 5 team members', async () => {
   render(<About />)
   await seen('Md. Abid Hossain')
   await seen('DIU-241-15-222')
-  await seen('Abir')
-  await seen('Richi')
-  await seen('Sohom')
-  await seen('Alfi')
+  await seen('Md. Abiur Rahman')
+  await seen('Most. Richi Khatun')
+  await seen('Sohom Roy')
+  await seen('Alfi Rahman')
 })
 
 test('deadlock lab: triggers, coffman conditions, 3d canvas', async () => {

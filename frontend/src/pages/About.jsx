@@ -24,9 +24,9 @@ const LEAD = {
 
 const MEMBERS = [
   {
-    name: 'Abir',
+    name: 'Md. Abiur Rahman',
     id: 'DIU-241-15-004',
-    initials: 'AB',
+    initials: 'AR',
     photo: '/team/abir.jpg',
     pos: 'center 26%',
     scale: 1.08,
@@ -35,9 +35,9 @@ const MEMBERS = [
     contribution: 'Built the responsive dashboard shell, process tree visualization, alert evidence drawer, and shared UI component system.'
   },
   {
-    name: 'Richi',
+    name: 'Most. Richi Khatun',
     id: 'DIU-241-15-176',
-    initials: 'RI',
+    initials: 'RK',
     photo: '/team/richi.jpg',
     pos: 'center 52%',
     scale: 1.28,
@@ -46,9 +46,9 @@ const MEMBERS = [
     contribution: 'Implemented network port baseline comparison, login auditing, USB device tracking, and PBKDF2 authentication.'
   },
   {
-    name: 'Sohom',
+    name: 'Sohom Roy',
     id: 'DIU-241-15-097',
-    initials: 'SO',
+    initials: 'SR',
     photo: '/team/sohom.jpg',
     pos: 'center 18%',
     scale: 1.08,
@@ -57,9 +57,9 @@ const MEMBERS = [
     contribution: 'Developed the interactive Deadlock Lab (WFG, Banker safety, 3D visualizer) and controlled attack simulation scenarios.'
   },
   {
-    name: 'Alfi',
+    name: 'Alfi Rahman',
     id: 'DIU-241-15-206',
-    initials: 'AL',
+    initials: 'AF',
     photo: '/team/alfi.jpg',
     pos: 'center 16%',
     scale: 1.1,
@@ -203,8 +203,8 @@ export default function About() {
         </div>
       </Card>
 
-      {/* ── 4-Member Balanced Grid Below ── */}
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+      {/* ── 2x2 Balanced Grid (Left: Abiur & Sohom, Right: Richi & Alfi) ── */}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16 }}>
         {MEMBERS.map(m => (
           <Card key={m.id} style={{ padding: 0, marginBottom: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ position: 'relative', width: '100%', height: 270, overflow: 'hidden', borderBottom: '1px solid var(--line)' }}>
