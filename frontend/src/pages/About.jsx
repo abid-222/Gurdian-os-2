@@ -35,17 +35,6 @@ const MEMBERS = [
     contribution: 'Built the responsive dashboard shell, process tree visualization, alert evidence drawer, and shared UI component system.'
   },
   {
-    name: 'Most. Richi Khatun',
-    id: 'DIU-241-15-176',
-    initials: 'RK',
-    photo: '/team/richi.jpg',
-    pos: 'center 52%',
-    scale: 1.28,
-    role: 'Network & Authentication Security',
-    modules: ['Auth Guard', 'Network Radar', 'Auth Logs', 'USB Monitor'],
-    contribution: 'Implemented network port baseline comparison, login auditing, USB device tracking, and PBKDF2 authentication.'
-  },
-  {
     name: 'Sohom Roy',
     id: 'DIU-241-15-097',
     initials: 'SR',
@@ -55,6 +44,17 @@ const MEMBERS = [
     role: 'Deadlock Lab & Attack Simulation',
     modules: ['Deadlock Lab', 'Banker Algorithm', 'WFG Cycle', 'Demo Lab'],
     contribution: 'Developed the interactive Deadlock Lab (WFG, Banker safety, 3D visualizer) and controlled attack simulation scenarios.'
+  },
+  {
+    name: 'Most. Richi Khatun',
+    id: 'DIU-241-15-176',
+    initials: 'RK',
+    photo: '/team/richi.jpg',
+    pos: 'center 52%',
+    scale: 1.28,
+    role: 'Network & Authentication Security',
+    modules: ['Auth Guard', 'Network Radar', 'Auth Logs', 'USB Monitor'],
+    contribution: 'Implemented network port baseline comparison, login auditing, USB device tracking, and PBKDF2 authentication.'
   },
   {
     name: 'Alfi Rahman',
@@ -203,8 +203,8 @@ export default function About() {
         </div>
       </Card>
 
-      {/* ── 2x2 Balanced Grid (Left: Abiur & Sohom, Right: Richi & Alfi) ── */}
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16 }}>
+      {/* ── 4-Column Single Row (Left: Abiur & Sohom, Right: Richi & Alfi) ── */}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
         {MEMBERS.map(m => (
           <Card key={m.id} style={{ padding: 0, marginBottom: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ position: 'relative', width: '100%', height: 270, overflow: 'hidden', borderBottom: '1px solid var(--line)' }}>
